@@ -63,8 +63,6 @@ import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.theme.stableStatusBarInsets
-import com.music.bitchord.data.canvas.CanvasArtwork
-import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.usesDeviceLikes
@@ -281,49 +279,19 @@ internal fun LandscapeArtwork(
     art: PlayerArtwork,
     autoMixFrames: AutoMixCoverFrames?,
     artLoaded: Boolean,
-    canvas: CanvasArtwork?,
-    canvasPair: AutoMixCanvasTracks?,
-    canvasRendered: Boolean,
-    isPlaying: Boolean,
-    onCanvasRenderedChange: (Boolean) -> Unit,
-    hideCanvas: Boolean,
-    /** A hidden clip's opacity: zero, or an outgoing Spotify Canvas fading out before an AutoMix reveal. */
-    hiddenCanvasAlpha: () -> Float = { 0f },
-    /** Hold the outgoing clip on its frame for the AutoMix reveal. */
-    freezeCanvas: Boolean = false,
-    transitionAlpha: () -> Float,
-    transitionStill: () -> ImageBitmap?,
-    transitionStillVisible: () -> Boolean,
-    captureStill: Boolean,
-    onStillCaptured: (ImageBitmap?, Long) -> Unit,
-    onClipResumed: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Halts the clip for a transition — see [CanvasArtworkPlayer]'s own. */
-    pausedForTransition: Boolean = false,
-    /**
-     * The sleeve's shape, asked for each frame: its corner rounds off into the
-     * mini player's cover's as the player docks into it.
-     */
     sleeveShape: () -> Shape = { LandscapeArtShape },
-    /** How much of the sleeve's shadow is cast, 1 at rest. */
     shadowFraction: () -> Float = { 1f },
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    val casts = artLoaded || canvasRendered
+    val casts = artLoaded
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // What `.shadow` and then `.clip` laid down, asked for in the
-                // layers' own blocks so a docking player can move them
-                // without recomposing the sleeve.
-                //
-                // Only cast once there is a picture: on the flat placeholder
-                // tile a shadow reads as a second, darker square.
                 .graphicsLayer {
                     shadowElevation = if (casts) 14.dp.toPx() * shadowFraction() else 0f
                     shape = sleeveShape()
-                    // As `.shadow` did: it clips only when it casts.
                     clip = casts
                 }
                 .graphicsLayer {
@@ -333,7 +301,7 @@ internal fun LandscapeArtwork(
                 .background(Color.Black.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
-            if (!artLoaded && !canvasRendered) {
+            if (!artLoaded) {
                 Icon(
                     imageVector = BitChordIcons.MusicNote,
                     contentDescription = null,
@@ -343,52 +311,9 @@ internal fun LandscapeArtwork(
             }
             AutoMixPlayerCover(
                 art = art,
-                frames = autoMixFrames.baseUnderCanvas(canvasPair),
-                // Not drawn under a clip that got there first — see the
-                // portrait sleeve's note on TextureView stacking order.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        if (artLoaded || !canvasRendered) drawContent()
-                        if (!hideCanvas && canvas?.source == CanvasSource.APPLE && transitionStillVisible()) {
-                            transitionStill()?.let { drawCropped(it, if (artLoaded) transitionAlpha() else 1f) }
-                        }
-                    },
+                frames = autoMixFrames,
+                modifier = Modifier.fillMaxSize(),
             )
-            CanvasPresentationHost(canvas, canvasPair?.incomingClip) { clip, standby ->
-                CanvasArtworkPlayer(
-                    canvas = clip,
-                    isPlaying = isPlaying,
-                    pausedForTransition = pausedForTransition || (standby && canvasPair?.started != true) ||
-                        (!standby && freezeCanvas),
-                    presentationAlpha = {
-                        if (standby) 1f
-                        else if (hideCanvas) hiddenCanvasAlpha()
-                        else if (clip.source != CanvasSource.APPLE) 1f
-                        else if (transitionStillVisible()) 0f
-                        else if (artLoaded) transitionAlpha() else 1f
-                    },
-                    captureStill = !standby && !hideCanvas && clip.source == CanvasSource.APPLE && captureStill,
-                    onStillCaptured = { image, position ->
-                        if (!standby && clip.source == CanvasSource.APPLE) onStillCaptured(image, position)
-                    },
-                    onResumed = { if (!standby && clip.source == CanvasSource.APPLE) onClipResumed() },
-                    onRenderedChanged = {
-                        if (standby) canvasPair?.reportIncoming(it) else {
-                            onCanvasRenderedChange(it)
-                            canvasPair?.reportOutgoing(it)
-                        }
-                    },
-                    revealInstantly = standby,
-                    nowPlaying = true,
-                    organicReveal = if (standby) canvasPair?.standbyReveal(!pausedForTransition) else null,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            val incoming = autoMixFrames?.incoming
-            if (incoming != null && canvasPair?.liveOutgoing == true && !canvasPair.liveIncoming) {
-                AutoMixIncomingStill(incoming, canvasPair::reveal, canvasPair.generation)
-            }
         }
         overlay()
     }

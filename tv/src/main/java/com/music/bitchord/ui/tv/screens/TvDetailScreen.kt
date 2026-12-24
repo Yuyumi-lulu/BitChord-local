@@ -116,9 +116,7 @@ fun TvDetailScreen(
             onPlay = play,
             onShuffle = shuffle,
             onSongMenu = { menuSong = it },
-            onToggleSubscription = { viewModel.toggleSubscription(browseId) },
             onRetry = reopen,
-            onNavigateToDetail = onNavigateToDetail,
             modifier = modifier,
         )
     } else {
@@ -135,7 +133,6 @@ fun TvDetailScreen(
             onSongMenu = { menuSong = it },
             onRetry = reopen,
             onRequestPermission = { permissionLauncher.launch(permissions) },
-            onNavigateToDetail = onNavigateToDetail,
             modifier = modifier,
         )
     }
@@ -172,12 +169,10 @@ private fun TvReleaseContent(
     onSongMenu: (Song) -> Unit,
     onRetry: () -> Unit,
     onRequestPermission: () -> Unit,
-    onNavigateToDetail: (browseId: String, title: String, subtitle: String, thumbnailUrl: String?, type: BrowseType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val songsState = page?.songs
     val songs = (songsState as? UiState.Success)?.data.orEmpty()
-    val suggested = page?.suggestedSongs.orEmpty()
     val numbered = type == BrowseType.ALBUM
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -255,46 +250,6 @@ private fun TvReleaseContent(
                             divider = index < songs.lastIndex,
                             onClick = { onPlay(songs, index) },
                             onLongClick = { onSongMenu(song) },
-                        )
-                    }
-                }
-            }
-
-            // Tracks YouTube offers to round a playlist out, kept apart from
-            // the playlist's own — as the phone does.
-            if (suggested.isNotEmpty()) {
-                item(key = "suggestedTitle") {
-                    TvShelfTitle(title = "Suggestions", modifier = Modifier.padding(top = 24.dp, bottom = 6.dp))
-                }
-                itemsIndexed(suggested, key = { index, song -> "s:${song.videoId}#$index" }) { index, song ->
-                    TvTrackLine(
-                        song = song,
-                        number = null,
-                        isCurrent = song.videoId == playingId,
-                        isPlaying = isPlaying,
-                        divider = index < suggested.lastIndex,
-                        onClick = { onPlay(suggested, index) },
-                        onLongClick = { onSongMenu(song) },
-                    )
-                }
-            }
-
-            page?.sections?.forEachIndexed { index, shelf ->
-                if (shelf.items.isEmpty()) return@forEachIndexed
-                item(key = "section#$index") {
-                    TvShelf(
-                        title = shelf.title,
-                        items = shelf.items,
-                        key = { it.videoId ?: it.browseId ?: it.title },
-                        modifier = Modifier.padding(top = 21.dp),
-                    ) { item ->
-                        TvLockup(
-                            title = item.title,
-                            subtitle = item.subtitle,
-                            artworkUrl = item.thumbnailUrl,
-                            circle = item.browseId?.startsWith("UC") == true,
-                            width = 131.dp,
-                            onClick = { openShelfItem(item, { song -> onPlay(listOf(song), 0) }, onNavigateToDetail) },
                         )
                     }
                 }

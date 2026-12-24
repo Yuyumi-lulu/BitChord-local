@@ -1,13 +1,7 @@
 <resources>
     <string name="app_name">BitChord</string>
     <string name="playback_channel_name">Sedang diputar</string>
-    <string name="download_channel_name">Unduhan</string>
-    <string name="download_channel_description">Lagu yang sedang disimpan ke folder Musik Anda</string>
-    <string name="download_notification_title">Mengunduh</string>
-    <string name="download_notification_starting">Memulai</string>
-    <string name="download_notification_queued">%1$s · %2$d lagi dalam antrean</string>
     <string name="upload_channel_name">Unggahan</string>
-    <string name="upload_channel_description">Lagu yang sedang dikirim ke server WebDAV kamu</string>
     <string name="upload_notification_title">Mengunggah</string>
     <string name="upload_notification_queued">%1$s · %2$d lagi dalam antrean</string>
     <plurals name="uploading_song_count">
@@ -26,16 +20,11 @@
     <string name="play">Putar</string>
     <string name="explore">Jelajahi</string>
     <string name="listen_now">Dengarkan Sekarang</string>
-    <string name="downloads">Unduhan</string>
-    <string name="downloaded_songs">Lagu yang diunduh</string>
     <string name="local_music">Musik lokal</string>
     <string name="audio_files_on_device">File audio di perangkat</string>
     <string name="on_device">Di Perangkat</string>
     <string name="playlists">Playlist</string>
     <string name="new_playlist">Playlist baru</string>
-    <string name="saved_to_youtube_music">Disimpan ke YouTube Music</string>
-    <string name="sign_in">Masuk</string>
-    <string name="sign_out">Keluar</string>
     <string name="signed_in">Sudah masuk</string>
     <string name="not_signed_in">Belum masuk</string>
     <string name="retry">Coba lagi</string>
@@ -44,7 +33,6 @@
     <string name="add_to_playlist">Tambahkan ke playlist</string>
     <string name="add_to_library">Tambahkan ke perpustakaan</string>
     <string name="remove_from_library">Hapus dari perpustakaan</string>
-    <string name="download_all">Unduh semua</string>
     <string name="top_songs">Lagu teratas</string>
     <string name="suggested">Disarankan</string>
     <string name="song_count">%1$d lagu</string>
@@ -62,7 +50,6 @@
     <string name="artists">Artis</string>
     <string name="albums">Album</string>
     <string name="no_album_metadata">Tidak ada trek ini yang menunjukkan asal albumnya.</string>
-    <string name="search_empty">Cari jutaan lagu di YouTube Music.</string>
     <string name="recent_searches">Pencarian terbaru</string>
     <string name="clear">Hapus</string>
     <string name="search_hint">Artis, Lagu, Lirik, dan Lainnya</string>
@@ -71,7 +58,6 @@
     <string name="storage_required_save">Akses penyimpanan diperlukan untuk menyimpan lagu</string>
     <string name="storage_required_read">Izin penyimpanan diperlukan untuk membaca file audio lokal</string>
     <string name="sharing_coming_soon">Fitur berbagi akan segera hadir</string>
-    <string name="already_downloaded">Sudah diunduh</string>
     <plurals name="downloading_song_count">
         <item quantity="other">Mengunduh %1$d lagu</item>
     </plurals>
@@ -85,12 +71,7 @@
     <string name="test">Uji</string>
     <string name="testing">Menguji…</string>
     <string name="connected">Terhubung</string>
-    <string name="account_integrations">Akun &amp; integrasi</string>
-    <string name="youtube_premium_audio">Audio YouTube Premium</string>
-    <string name="youtube_premium_audio_subtitle">Saya punya Premium: putar Opus berkualitas lebih tinggi ~256 kbps, bukan 160 kbps standar</string>
-    <string name="account_scrobbling">Akun &amp; scrobbling</string>
     <string name="rich_presence">Rich presence</string>
-    <string name="scrobbling">Scrobbling</string>
     <string name="now_playing">Sedang diputar</string>
     <string name="selected">Dipilih</string>
     <string name="password">Kata sandi</string>
@@ -103,11 +84,7 @@
     <string name="dolby_atmos_open_failed">Tidak dapat membuka pengaturan Dolby Atmos</string>
     <string name="update_available">Pembaruan tersedia: v%1$s</string>
     <string name="software_update">Pembaruan Perangkat Lunak</string>
-    <string name="update_available_body">bitchord %1$s tersedia untuk diunduh.</string>
-    <string name="update_downloading_body">Mengunduh bitchord %1$s…</string>
     <string name="update_ready_body">bitchord %1$s siap dipasang.</string>
-    <string name="update_failed_body">Gagal mengunduh bitchord %1$s.</string>
-    <string name="download_now">Unduh Sekarang</string>
     <string name="install_now">Pasang Sekarang</string>
     <string name="later">Nanti</string>
     <string name="remind_me_later">Ingatkan Nanti</string>
@@ -115,8 +92,6 @@
     <string name="open_releases_page">Buka Halaman Rilis</string>
     <string name="whats_new">Yang baru</string>
     <string name="log_copied">Log disalin · %1$d baris</string>
-    <string name="sign_in_youtube_music">Masuk ke YouTube Music</string>
-    <string name="sign_in_discord">Masuk ke Discord</string>
     <string name="personalized_recommendations">Dapatkan rekomendasi yang dipersonalisasi</string>
     <string name="play_next">Putar berikutnya</string>
     <string name="queue">Antrean</string>
@@ -140,12 +115,9 @@
     <string name="widget_pill_label">Sedang diputar 4×1</string>
     <string name="widget_pill_description">Lagu dengan Suka, Acak, dan kontrol pemutaran dalam satu baris.</string>
     <string name="widget_preview_pill">Judul lagu - Artis</string>
-    <string name="download_quality">Kualitas unduhan</string>
-    <string name="download_wifi_only">Unduh hanya lewat Wi-Fi</string>
     <string name="spatial_audio">Audio spasial</string>
     <string name="spatial_audio_subtitle">Melebarkan trek stereo untuk pengalaman yang lebih imersif</string>
     <string name="spatial_audio_atmos_subtitle">Dijeda untuk lagu ini — Dolby Atmos sudah spasial</string>
-    <string name="animated_cover_cellular">Putar sampul animasi lewat data seluler</string>
     <string name="replay">Replay</string>
     <string name="replay_subtitle">Lagu, artis, album, dan genre teratas Anda</string>
     <string name="work_out_genres">Hitung genre</string>
@@ -193,7 +165,6 @@
     <string name="your_data">Cadangkan dan Pulihkan</string>
     <string name="miscellaneous">Lainnya</string>
     <string name="lossless_hq_audio">Audio Lossless / HQ</string>
-    <string name="on_wifi">Saat Wi-Fi</string>
     <string name="on_mobile_data">Saat data seluler</string>
     <string name="in_use">Digunakan</string>
     <string name="blocking">Memblokir</string>
@@ -252,7 +223,6 @@
     <string name="full_screen_detail_cover_subtitle">Membuat sampul album dan playlist memenuhi tepi halaman alih-alih berbingkai</string>
     <string name="animated_cover_art_subtitle">Memutar video berulang yang disertakan beberapa rilisan alih-alih sampul diam</string>
     <string name="dont_repeat_songs_subtitle">Putar Otomatis tidak akan menyarankan lagu yang sudah diputar atau disarankan dalam sesi ini</string>
-    <string name="download_quality_subtitle">%1$s per trek, apa pun koneksinya</string>
     <string name="filter_non_music_audio">Filter audio non-musik</string>
     <string name="filter_non_music_audio_subtitle">Menyembunyikan klip di bawah 30 detik, file WAV, catatan suara, rekaman, dan suara sistem</string>
     <string name="performance">Performa</string>
@@ -283,7 +253,6 @@
     <string name="back_in_future_version">Akan kembali di versi mendatang</string>
     <string name="buttons">Tombol</string>
     <string name="clear_name">Hapus nama</string>
-    <string name="connect_account_first">Hubungkan akun terlebih dahulu</string>
     <string name="connected_presence_off">Terhubung, presence nonaktif</string>
     <string name="copy_log">Salin log</string>
     <string name="couldnt_find">Tidak dapat menemukan %1$s</string>
@@ -293,23 +262,8 @@
     <string name="customize_card_subtitle">Status, teks, dan kedua tombol</string>
     <string name="delete">Hapus</string>
     <string name="disconnect">Putuskan</string>
-    <string name="discord">Discord</string>
-    <string name="discord_account">Akun Discord</string>
-    <string name="discord_button_variables">{song_name}, {artist_name}, dan {album_name} akan digantikan dengan trek yang sedang diputar.</string>
-    <string name="discord_buttons_footer">{song_name}, {artist_name}, dan {album_name} akan digantikan dengan trek tersebut. Tombol pertama membuka lagu di YouTube Music dan tombol kedua membuka proyek ini.</string>
-    <string name="discord_presence_footer">Kartu diperbarui saat trek, posisi, atau status pemutaran berubah. Kartu akan hilang saat pemutaran berhenti.</string>
-    <string name="discord_show_audio_quality">Tampilkan kualitas audio</string>
-    <string name="discord_show_audio_quality_subtitle">Spesifikasi Hi-Res, lossless, dan Dolby di kartu status</string>
-    <string name="discord_sign_in_footer">Masuk akan membuka halaman login Discord. Tidak ada yang diketik ke BitChord.</string>
-    <string name="discord_token">Token Discord</string>
-    <string name="discord_token_description">Tempel token akun Discord Anda. Token ini tetap terenkripsi di perangkat ini dan hanya dikirim ke Discord.</string>
-    <string name="discord_token_rejected">Discord menolak token tersebut.</string>
-    <string name="discord_token_warning">Discord tidak menyediakan API yang memungkinkan aplikasi mengatur presence Anda, sehingga fitur ini masuk sebagai akun Anda dan menggunakan protokol Discord. Token Anda tetap terenkripsi di perangkat ini dan hanya dikirim ke Discord. Token ini memberikan akses ke seluruh akun Anda, dan otomatisasi akun melanggar ketentuan layanan Discord. Gunakan hanya jika Anda menerima risiko ini.</string>
     <string name="dislike">Tidak suka</string>
     <string name="done">Selesai</string>
-    <string name="download">Unduh</string>
-    <string name="download_quality_dialog_subtitle">Untuk file yang disimpan di perangkat ini</string>
-    <string name="downloaded">Diunduh</string>
     <string name="drag_to_reorder">Seret untuk mengatur ulang urutan</string>
     <string name="enabled">Aktif</string>
     <string name="enter_token_instead">Masukkan token sebagai gantinya</string>
@@ -324,29 +278,17 @@
     <string name="stereo">Stereo</string>
     <string name="history">Riwayat</string>
     <string name="sources">Sumber</string>
-    <string name="wifi">Wi-Fi</string>
     <string name="mobile_data">Data seluler</string>
     <string name="couldnt_load_tracks">Tidak dapat memuat trek ini</string>
-    <string name="wifi_only_download_refusal">Unduhan dibatasi hanya lewat Wi-Fi. Nonaktifkan itu di Pengaturan untuk menggunakan data seluler.</string>
     <string name="pinned_playlist_limit">Hanya %1$d playlist yang dapat disematkan</string>
-    <string name="downloaded_playlist">Playlist yang diunduh</string>
-    <string name="library_sign_in_description">Masuk ke akun Google Anda untuk melihat lagu yang disukai, playlist, dan riwayat YouTube Music Anda.</string>
-    <string name="downloads_progress">Unduhan · %1$d%%</string>
-    <string name="downloads_finished">Unduhan · selesai</string>
-    <string name="downloading_progress">Mengunduh · %1$d%%</string>
     <string name="starting">Memulai</string>
     <string name="saved_to_bitchord_folder">Disimpan ke Music/BitChord</string>
-    <string name="nothing_downloading">Tidak ada yang sedang diunduh</string>
     <string name="nothing_to_explore">Belum ada yang bisa dijelajahi saat ini</string>
-    <string name="no_youtube_music_results">Tidak ada hasil dari YouTube Music</string>
     <string name="library_empty">Belum ada apa pun di perpustakaan Anda</string>
-    <string name="history_sign_in_required">Masuk untuk melihat apa yang telah Anda dengarkan</string>
     <string name="history_empty">Belum ada yang diputar</string>
     <string name="no_results">Tidak ada hasil</string>
-    <string name="downloaded_playlist_empty">Tidak ada lagi dari playlist ini yang tersimpan di perangkat ini</string>
     <string name="no_local_audio_found">Tidak ada file audio yang ditemukan di perangkat ini</string>
     <string name="no_internet_connection">Tidak ada koneksi internet</string>
-    <string name="youtube_request_rejected">YouTube Music menolak permintaan ini. Coba masuk lagi.</string>
     <string name="something_went_wrong">Terjadi kesalahan</string>
     <string name="unknown_artist">Artis tidak dikenal</string>
     <plurals name="downloads_failed_count">
@@ -386,25 +328,13 @@
     <plurals name="log_copied_line_count">
         <item quantity="other">Log disalin · %1$d baris</item>
     </plurals>
-    <string name="integrate_spotify_canvas">Siapkan Spotify Canvas</string>
-    <string name="lastfm_login">Login Last.fm</string>
-    <string name="lastfm_login_description">Masuk dengan akun Last.fm Anda untuk mengaktifkan scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Izinkan BitChord di halaman Last.fm, lalu kembali ke sini. Selanjutnya berjalan otomatis.</string>
-    <string name="lastfm_continue_in_browser">Lanjutkan ke Last.fm</string>
-    <string name="lastfm_open_again">Buka Last.fm lagi</string>
-    <string name="lastfm_sign_in_expired">Proses masuk ini kedaluwarsa. Ketuk Lanjutkan ke Last.fm untuk mencoba lagi.</string>
-    <string name="lastfm_now_playing_subtitle">Perbarui Last.fm dengan apa yang sedang Anda dengarkan</string>
     <string name="lead_with_song">Utamakan lagu</string>
     <string name="lead_with_song_subtitle">Menempatkan judul pada baris tebal, bukan artis</string>
     <string name="like">Suka</string>
-    <string name="listenbrainz_token">Token ListenBrainz</string>
-    <string name="listenbrainz_token_description">Tempel token pengguna ListenBrainz Anda untuk mengaktifkan scrobbling.</string>
     <string name="listening_history">Riwayat mendengarkan</string>
     <string name="lyrics_sources_order">Sumber dicoba dalam urutan ini. Seret untuk mengatur ulang urutannya. Sumber pertama yang memiliki lirik akan digunakan, kecuali lirik per suku kata diprioritaskan.</string>
     <string name="max_delay">Penundaan maksimum</string>
-    <string name="max_delay_subtitle">Penundaan scrobble maksimum dalam detik</string>
     <string name="min_song_duration">Durasi lagu minimum</string>
-    <string name="min_song_duration_subtitle">Lagu yang lebih pendek tidak akan di-scrobble</string>
     <string name="monthly_listeners">%1$s pendengar bulanan</string>
     <string name="name">Nama</string>
     <string name="no_playlists_yet">Belum ada playlist. Gunakan baris di atas untuk membuat satu.</string>
@@ -434,28 +364,7 @@
     <string name="playlist_reordered">Urutan playlist disimpan</string>
     <string name="save_order">Simpan</string>
     <string name="reset_to_default">Setel ulang ke default</string>
-    <string name="resonance">Resonance</string>
-    <string name="resonance_login">Resonance</string>
-    <string name="resonance_login_description">Masukkan server Resonance, nama pengguna, dan kunci API Anda untuk mengaktifkan scrobbling. Tidak ada yang terisi otomatis — buat kunci API di server Anda terlebih dahulu, lalu ketik semuanya.</string>
-    <string name="resonance_server">Server</string>
-    <string name="resonance_server_hint">https://resonance.env.pm</string>
-    <string name="resonance_api_key">Kunci API</string>
-    <string name="resonance_enter_details">Masukkan server dan kunci API Anda</string>
-    <string name="resonance_invalid">Server, nama pengguna, atau kunci API tersebut ditolak. Periksa semuanya lalu coba lagi.</string>
-    <string name="resonance_https_required">Gunakan alamat https://. Android memblokir koneksi http:// yang tidak terenkripsi.</string>
-    <string name="resonance_threshold">Ambang scrobble</string>
-    <string name="resonance_threshold_subtitle">Scrobble setelah bagian lagu ini diputar</string>
-    <string name="rich_presence_footer">Tampilkan apa yang sedang Anda putar di profil Discord Anda.</string>
     <string name="save_name">Simpan nama</string>
-    <string name="saved_to_downloads">Disimpan ke Unduhan</string>
-    <string name="saved_to_youtube_music_account">Disimpan ke akun YouTube Music Anda</string>
-    <string name="scrobble_delay">Penundaan scrobble</string>
-    <string name="scrobble_delay_subtitle">Seberapa jauh ke dalam lagu untuk melakukan scrobble</string>
-    <string name="scrobble_timing">Waktu scrobble</string>
-    <string name="scrobble_tracks">Scrobble trek</string>
-    <string name="scrobble_tracks_subtitle">Catat putaran ke linimasa Last.fm Anda</string>
-    <string name="scrobbling_footer">Scrobble apa yang Anda dengarkan ke Last.fm, ListenBrainz, dan Resonance.</string>
-    <string name="scrobbling_paused_footer">Last.fm dan ListenBrainz dijeda untuk rilisan ini dan akan kembali nanti. Koneksi yang ada tetap tersimpan.</string>
     <string name="search_this_folder">Cari di folder ini</string>
     <string name="search_this_list">Cari di daftar ini</string>
     <string name="second_button">Tombol kedua</string>
@@ -464,14 +373,10 @@
     <string name="sharing_listens">Membagikan yang Anda dengarkan</string>
     <string name="show_what_playing">Tampilkan apa yang sedang saya putar</string>
     <string name="signed_in_as">Masuk sebagai %1$s</string>
-    <string name="signing_in">Sedang masuk…</string>
     <string name="sleep_timer">Timer tidur</string>
     <string name="sleep_timer_custom">Kustom</string>
     <string name="start_sleep_timer">Mulai timer</string>
-    <string name="sources_no_lossless">Tidak ada sumber aktif yang dapat menyediakan audio lossless. Tambahkan modul kustom untuk memutar file lossless yang tersedia tanpa transcoding.</string>
-    <string name="sources_order_footer">Jika suatu sumber tidak memiliki trek atau tidak dapat dijangkau, BitChord mencoba sumber berikutnya. Sumber di atas YouTube dapat menggantikan rekamannya saat menghasilkan versi yang lebih baik.</string>
     <string name="sources_order_header">Sumber, dicoba dalam urutan ini</string>
-    <string name="sources_quality_capped">Koneksi ini diatur di bawah Kualitas tinggi, sehingga stream ditranskode agar sesuai dengan batas tersebut. Unduhan tidak terpengaruh.</string>
     <string name="jiosaavn_mismatch_warning">Bisa mencocokkan versi lagu yang salah. Aktifkan dengan risiko sendiri.</string>
     <string name="enable_jiosaavn">Aktifkan JioSaavn?</string>
     <string name="enable_anyway">Tetap aktifkan</string>
@@ -482,15 +387,7 @@
     <string name="upgrade_length_slack_footer">Toleransi lebih besar menerima lebih banyak kecocokan sumber; toleransi lebih kecil lebih ketat. Bawaannya 5 detik.</string>
     <string name="seconds_short">%1$d dtk</string>
     <string name="spdc_token">Token sp_dc</string>
-    <string name="spotify_canvas_setup">Siapkan Spotify</string>
-    <string name="spotify_canvas_setup_description">Untuk menggunakan Spotify Canvas, berikan cookie sp_dc Spotify Anda.</string>
-    <string name="spotify_canvas_setup_steps">1. Masuk di open.spotify.com melalui browser.\n2. Buka Developer Tools, lalu Application dan Cookies.\n3. Salin nilai cookie sp_dc.\n4. Tempel di bawah ini.</string>
-    <string name="spotify_canvas_auto_hide">Sembunyikan kontrol otomatis</string>
-    <string name="spotify_canvas_auto_hide_subtitle">Menciutkan setengah pemutar setelah 5 detik saat Spotify Canvas diputar</string>
-    <string name="prioritize_spotify_canvas">Prioritaskan Spotify Canvas</string>
-    <string name="prioritize_spotify_canvas_subtitle">Coba Spotify sebelum Apple Music dan penyedia sampul animasi lainnya</string>
     <string name="status">Status</string>
-    <string name="status_dialog_message">Apa yang ditampilkan akun Anda saat presence aktif.</string>
     <string name="status_dnd">Jangan ganggu</string>
     <string name="status_dnd_detail">Garis merah. Juga menonaktifkan notifikasi.</string>
     <string name="status_idle">Tidak aktif</string>
@@ -499,8 +396,6 @@
     <string name="status_online_detail">Titik hijau</string>
     <string name="subscribers">%1$s pelanggan</string>
     <string name="tap_to_connect">Ketuk untuk menghubungkan</string>
-    <string name="tap_to_sign_in">Ketuk untuk masuk</string>
-    <string name="tap_to_sign_in_discord">Ketuk untuk masuk dengan Discord</string>
     <string name="token">Token</string>
     <string name="turn_off_timer">Matikan timer</string>
     <string name="undo_dislike">Batalkan tidak suka</string>
@@ -525,7 +420,6 @@
     <string name="lyrics_share_description">Baris yang kamu pilih, ditata pada kartu bersama sampul.</string>
     <string name="lyrics_share_story">Ubah jadi story</string>
     <string name="lyrics_share_story_revert">Ubah jadi kartu</string>
-    <string name="lyrics_share_canvas">Canvas</string>
     <string name="lyrics_share_video">Video</string>
     <string name="lyrics_share_image">Gambar</string>
     <string name="lyrics_share_saving">Menyimpan…</string>
@@ -607,44 +501,14 @@
     <string name="use_all_audio_folders_subtitle">Menghapus batas folder dan memindai musik di seluruh perangkat</string>
     <string name="album">album</string>
     <string name="artist">artis</string>
-    <string name="webdav">WebDAV</string>
-    <string name="webdav_subtitle">Musik di server kamu</string>
-    <string name="webdav_not_configured">Hubungkan server di Sumber</string>
-    <string name="webdav_empty">Tidak ada file audio di server WebDAV. Periksa URL di Setelan.</string>
-    <string name="webdav_description">Arahkan BitChord ke folder musik WebDAV — direktori Musik Nextcloud kamu atau server apa pun yang mendukung WebDAV.</string>
-    <string name="webdav_server_url">URL server</string>
-    <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
-    <string name="webdav_disconnect">Putuskan</string>
-    <string name="webdav_test_failed">Tidak bisa dijangkau: %1$s</string>
-    <string name="upload_to_webdav">Unggah ke WebDAV</string>
-    <string name="webdav_conflict_title">“%1$s” sudah ada di server</string>
-    <string name="webdav_conflict_message">Timpa, atau simpan kedua salinan?</string>
-    <string name="webdav_overwrite">Timpa</string>
-    <string name="webdav_keep_both">Simpan keduanya</string>
-    <string name="webdav_skip">Lewati</string>
-    <string name="webdav_apply_to_all">Terapkan ke semua</string>
-    <string name="webdav_upload_summary">%1$d terunggah · %2$d dilewati · %3$d gagal</string>
-    <string name="smb">SMB</string>
-    <string name="smb_subtitle">Musik di folder berbagi</string>
-    <string name="smb_not_configured">Hubungkan folder berbagi di Sumber</string>
-    <string name="smb_empty">Tidak ada file audio di folder berbagi SMB. Periksa server di Sumber.</string>
-    <string name="smb_description">Arahkan BitChord ke folder musik bersama — NAS atau folder berbagi Windows lewat SMB.</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
-    <string name="smb_share_hint">Nama share, mis. Music</string>
-    <string name="smb_folder_hint">Folder (opsional)</string>
-    <string name="smb_disconnect">Putuskan</string>
-    <string name="smb_test_failed">Tidak bisa dijangkau: %1$s</string>
     <string name="playlist">playlist</string>
     <string name="open">Buka</string>
     <string name="open_playlist">Buka playlist</string>
     <string name="pin">Sematkan</string>
     <string name="unpin">Lepas sematan</string>
     <string name="rename">Ganti nama</string>
-    <string name="downloading">Mengunduh</string>
     <string name="delete_playlist">Hapus playlist</string>
-    <string name="delete_download">Hapus unduhan</string>
     <string name="delete_playlist_confirmation">Hapus “%1$s”? Ketuk lagi untuk konfirmasi.</string>
-    <string name="delete_download_confirmation">Hapus “%1$s” dari perangkat ini? Ketuk lagi untuk konfirmasi.</string>
     <string name="running">Berjalan</string>
     <string name="version_alignment_status">%1$s · %2$s</string>
     <string name="version_cut_not_fetched">belum diambil</string>
@@ -653,12 +517,9 @@
     <string name="version_cut_aligned">selaras</string>
     <string name="automix_enabled_subtitle">Mengatur waktu dan memadukan setiap transisi dari trek itu sendiri. Nonaktifkan jika ponsel menjadi panas atau pemutaran tersendat.</string>
     <string name="automix_disabled_subtitle">Mengatur waktu dan memadukan transisi secara otomatis, tanpa penggeser. Performa dapat bervariasi pada perangkat yang lebih lambat.</string>
-    <string name="automix_models_downloading">Mengunduh model (%1$d MB)… %2$d%%. Lagu tetap crossfade seperti biasa sampai selesai.</string>
     <string name="automix_model">Model Automix dan Karaoke</string>
     <string name="automix_model_missing">Belum semua diunduh. Automix dan Karaoke mengambil yang dibutuhkan saat diaktifkan, atau unduh semuanya sekarang.</string>
-    <string name="automix_model_download">Unduh (%1$d MB)</string>
     <string name="automix_model_ready">Sudah diunduh, memakai %1$d MB di perangkat ini.</string>
-    <string name="automix_models_failed">Tidak dapat mengunduh model. Periksa koneksi Anda lalu coba lagi.</string>
     <string name="automix_model_delete_title">Hapus model Automix dan Karaoke?</string>
     <string name="automix_model_delete_warning">Ini mengosongkan %1$d MB dan mematikan Automix serta Karaoke. Mengaktifkannya lagi akan mengunduh yang dibutuhkan.</string>
     <string name="karaoke_setting">Karaoke</string>
@@ -677,8 +538,6 @@
     <string name="swipe_plays_next">Menggeser lagu memutarnya berikutnya</string>
     <string name="swipe_adds_to_queue">Saat dinonaktifkan, menggeser menambahkan lagu ke akhir antrean</string>
     <string name="import_backup_warning">Ini akan mengganti pengaturan dan riwayat mendengarkan perangkat ini dengan isi file tersebut. Ekspor data saat ini terlebih dahulu jika ingin menyimpannya.</string>
-    <string name="youtube_music_account">Akun YouTube Music</string>
-    <string name="tap_to_sign_in_google">Ketuk untuk masuk dengan Google</string>
     <string name="export_succeeded">Berhasil mengekspor pengaturan dan %1$s</string>
     <string name="export_failed">Ekspor gagal: %1$s</string>
     <string name="import_succeeded">Berhasil mengimpor %1$s dari v%2$s</string>
@@ -696,29 +555,19 @@
     <string name="all_time">Sepanjang waktu</string>
 
     <!-- Listen together -->
-    <string name="listen_together">Dengar bersama</string>
     <string name="listen_together_subtitle">Bagikan kode dan putar musik yang sama, serempak</string>
-    <string name="listen_together_in_party">Dalam pesta · %1$s</string>
-    <string name="listen_together_sign_in_footer">Mendengar bersama butuh akun, supaya semua orang di pesta bisa lihat siapa saja yang ikut.</string>
-    <string name="listen_together_server">Server pesta</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
     <string name="listen_together_server_online_fallback">Online (cadangan bawaan) · %1$d ms</string>
     <string name="listen_together_server_offline">Sedang tidak bisa dihubungi</string>
     <string name="listen_together_server_checking">Memeriksa…</string>
     <string name="listen_together_server_unknown">Ketuk untuk memeriksa</string>
     <string name="listen_together_custom_server">Pakai server sendiri</string>
-    <string name="listen_together_custom_server_footer">Biarkan kosong untuk memakai server bawaan. Kalau kamu menjalankan salinan sendiri, semua orang di pesta harus diarahkan ke server yang sama.</string>
     <string name="listen_together_using_default">Memakai server bawaan</string>
     <string name="listen_together_remove_server">Hapus server</string>
     <string name="listen_together_switched_to_default">Beralih ke server bawaan</string>
     <string name="listen_together_custom_server_saved">Server kustom disimpan</string>
-    <string name="listen_together_create">Buat pesta</string>
     <string name="listen_together_create_subtitle">Dapatkan kode untuk dibagikan ke teman</string>
     <string name="listen_together_create_footer">Kamu dapat kode enam karakter. Siapa pun yang punya kodenya bisa ikut, sampai %1$d perangkat termasuk milikmu.</string>
-    <string name="listen_together_profile">Profil pestamu</string>
-    <string name="listen_together_nickname_hint">Nama panggilan untuk pesta ini</string>
-    <string name="listen_together_party_size">Ukuran pesta</string>
-    <string name="listen_together_party_size_subtitle">Pilih 2–10 pendengar</string>
     <string name="listen_together_host_controls">Hanya kamu yang bisa mengubah kapasitas atau mengeluarkan pendengar</string>
     <string name="listen_together_remove">Keluarkan</string>
     <string name="listen_together_activity">Aktivitas terbaru</string>
@@ -733,35 +582,22 @@
     <string name="listen_together_activity_cleared">Mengosongkan lagu berikutnya</string>
     <string name="listen_together_activity_reordered">Mengatur ulang antrean</string>
     <string name="listen_together_activity_removed_member">Mengeluarkan pendengar</string>
-    <string name="listen_together_activity_changed_size">Mengubah ukuran pesta</string>
-    <string name="listen_together_activity_updated">Memperbarui pesta</string>
-    <string name="listen_together_join">Ikut pesta</string>
     <string name="listen_together_join_action">Ikut</string>
     <string name="listen_together_code_hint">Enam huruf atau angka</string>
-    <string name="listen_together_code">Kode pesta</string>
     <string name="listen_together_code_footer">Bacakan atau kirimkan. Huruf O dan I tidak dipakai, jadi “o” selalu berarti nol.</string>
     <string name="copy_code">Salin kode</string>
-    <string name="listen_together_share_text">Dengarkan bareng aku di BitChord — kode pesta %1$s</string>
     <string name="listen_together_now_playing">Sedang diputar</string>
     <string name="listen_together_nothing_playing">Belum ada yang diputar</string>
     <string name="listen_together_listening">Mendengarkan · %1$d dari %2$d</string>
-    <string name="listen_together_members_footer">Satu pesta menampung %1$d perangkat. Siapa pun di dalamnya bisa mengatur musik.</string>
     <string name="listen_together_you">Kamu</string>
     <string name="listen_together_host">Tuan rumah</string>
     <string name="listen_together_away">Sedang menjauh — tempatnya ditahan</string>
-    <string name="listen_together_landing_title">Mulai pesta</string>
     <string name="listen_together_landing_subtitle">Karena musik lebih seru didengar bersama. Ajak teman mendengarkan dan menambahkan lagu secara langsung, di mana pun mereka berada.</string>
-    <string name="listen_together_create_action">Buat pesta</string>
     <string name="listen_together_join_existing">Ikut yang sudah ada</string>
     <string name="listen_together_create_sheet_subtitle">Pilih bagaimana kamu tampil, dan berapa orang yang bisa ikut.</string>
     <string name="listen_together_creating">Membuat…</string>
     <string name="listen_together_joining">Bergabung…</string>
-    <string name="listen_together_full">Pesta ini sudah penuh</string>
-    <string name="listen_together_join_question">Ikut pesta %1$s?</string>
-    <string name="listen_together_join_question_unnamed">Ikut pesta ini?</string>
     <string name="listen_together_not_now">Nanti saja</string>
-    <string name="listen_together_preview_footer">Orang di pesta akan melihat nama dan foto profilmu.</string>
-    <string name="listen_together_invite_title">Ajak teman ke pestamu</string>
     <string name="listen_together_share_link">Bagikan link</string>
     <string name="listen_together_scan_qr">Pindai kode QR</string>
     <string name="listen_together_scan_qr_subtitle">Biarkan teman memindai ini untuk ikut.</string>
@@ -769,22 +605,14 @@
     <string name="listen_together_host_only">Hanya aku yang mengatur musik</string>
     <string name="listen_together_host_only_subtitle">Yang lain ikut mendengarkan dan bisa menjeda di perangkat masing-masing</string>
     <string name="listen_together_host_only_notice">Hanya host yang bisa mengatur musik</string>
-    <string name="listen_together_leave">Keluar dari pesta</string>
-    <string name="auto_party_leave_confirm">Ketuk lagi untuk keluar</string>
     <string name="auto_local_permission_title">Izinkan akses ke musik di ponsel</string>
     <string name="auto_local_permission_subtitle">Buka BitChord di ponsel untuk mengizinkannya</string>
-    <string name="auto_party_ended">Pesta telah berakhir</string>
     <string name="listen_together_leave_subtitle">Yang lain tetap mendengarkan</string>
     <string name="listen_together_reconnecting">Menyambung ulang…</string>
     <string name="listen_together_syncing_clock">Mengukur jam…</string>
     <string name="listen_together_in_sync">Sinkron · %1$d ms bolak-balik</string>
-    <string name="listen_together_custom_server_dialog_title">Ikut pesta di server kustom?</string>
-    <string name="listen_together_custom_server_dialog_message">Pesta ini di-host di server eksternal:\n\n%1$s\n\nMau mengganti server pesta dan ikut pesta %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Ganti &amp; Ikut</string>
     <string name="listen_together_official_server_dialog_title">Beralih ke server resmi?</string>
-    <string name="listen_together_official_server_dialog_message">Pesta ini di-host di server resmi BitChord.\n\nMau kembali ke server resmi dan ikut pesta %1$s?</string>
-    <string name="listen_together_switch_failed_stayed_in_party">Gagal ikut pesta: %1$s. Tetap di pesta %2$s.</string>
-    <string name="listen_together_switch_failed">Gagal ikut pesta: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
     <string name="listen_together_server_offline_dash">—</string>
     <string name="listen_together_invalid_server_url">URL server tidak valid. Masukkan alamat yang valid (mis. https://your-server.com)</string>
@@ -811,17 +639,11 @@
         <item quantity="other">%1$d lagu</item>
     </plurals>
 
-    <string name="account_profiles_help">Akun Google dapat memiliki profil Pribadi dan Merek. Masing-masing memiliki perpustakaan dan histori sendiri.</string>
 
-    <string name="accounts">Akun</string>
 
-    <string name="add_account">Tambah akun</string>
 
-    <string name="add_addon">Tambah addon</string>
 
-    <string name="add_addon_detail">Arahkan BitChord ke server addon yang Anda miliki atau bagikan tautan</string>
 
-    <string name="addon_url_description">Tempel URL addon — direktori utama atau manifest.json.</string>
 
 
     <string name="automix_mode_balanced">Seimbang</string>
@@ -847,7 +669,6 @@
 
     <string name="blur_unfocused_lyrics_subtitle">Menjaga fokus pada baris saat ini</string>
 
-    <string name="brand_account">Akun merek</string>
 
     <string name="card_plays_format">%1$s diputar</string>
 
@@ -855,7 +676,6 @@
 
     <string name="card_views_format">%1$s tayangan</string>
 
-    <string name="channel_session_unavailable">Belum ada sesi di sini — buka YouTube Music terlebih dahulu</string>
 
     <string name="channel_switch_instructions">Beralih dengan avatar, lalu ketuk Gunakan channel ini</string>
 
@@ -868,11 +688,9 @@
 
     <string name="converting_to_audio">Mengonversi ke audio…</string>
 
-    <string name="current_account">Akun saat ini</string>
 
     <string name="current_profile">Profil saat ini</string>
 
-    <string name="default_youtube_profile">Profil default YouTube Music</string>
 
     <string name="dolby_atmos">Dolby Atmos</string>
 
@@ -880,13 +698,7 @@
 
     <string name="dolby_atmos_unavailable">Perangkat ini tidak mendukung Atmos, lagu diputar dalam versi standar</string>
 
-    <string name="export_compatible_downloads">Ekspor unduhan yang kompatibel</string>
-    <string name="sync_downloaded_playlists">Selalu perbarui playlist</string>
-    <string name="sync_downloaded_playlists_subtitle">Memeriksa dua kali sehari dan mengunduh lagu baru di playlist yang telah diunduh</string>
-    <string name="download_liked_songs">Unduh lagu yang disukai</string>
-    <string name="download_liked_songs_subtitle">Mengunduh Musik yang Disukai dan setiap lagu yang kamu sukai mulai sekarang</string>
     <string name="playlist_sync_ask_title">Lagu baru di %1$s: %2$d</string>
-    <string name="playlist_sync_ask_text">Ketuk untuk mengunduh</string>
     <string name="playlist_sync_done_title">Ditambahkan ke %1$s: %2$d</string>
     <string name="playlist_updates_channel">Pembaruan playlist</string>
 
@@ -911,7 +723,6 @@
 
     <string name="lyrics_debug_logs_subtitle">Tampilkan kueri API langsung di panel lirik</string>
 
-    <string name="manage_accounts">Kelola akun</string>
 
     <string name="output_precision">Presisi output</string>
 
@@ -943,13 +754,10 @@
 
     <string name="revert_to_original">Kembalikan ke asli</string>
 
-    <string name="scrobble_primary_artist_only">Hanya scrobble artis utama</string>
 
-    <string name="scrobble_primary_artist_only_subtitle">Gunakan artis pertama jika ada beberapa artis yang dikreditkan</string>
 
     <string name="select_all">Pilih semua</string>
 
-    <string name="selected_account">Akun terpilih</string>
 
     <string name="shelf_100_on_repeat">Diputar berulang kali</string>
 
@@ -989,7 +797,6 @@
 
     <string name="shelf_new_releases">Rilisan baru</string>
 
-    <string name="shelf_party">Pesta</string>
 
     <string name="shelf_quick_picks">Pilihan cepat</string>
 
@@ -1023,7 +830,6 @@
 
     <string name="shelf_workout">Olahraga</string>
 
-    <string name="shelf_youtube_charts">Tangga Lagu YouTube</string>
 
     <string name="sort_date_added_oldest">Tanggal ditambahkan (terlama lebih dulu)</string>
 
@@ -1071,9 +877,7 @@
 
     <string name="auto_liked">Lagu yang disukai</string>
 
-    <string name="auto_login_title">Masuk ke YouTube di ponsel Anda</string>
 
-    <string name="auto_login_subtitle">Buka BitChord di ponsel Anda untuk masuk</string>
 
     <string name="auto_empty_recents_title">Tidak ada lagu terbaru</string>
 
@@ -1091,7 +895,6 @@
 
     <string name="auto_empty_offline_title">Tidak ada lagu offline</string>
 
-    <string name="auto_empty_offline_subtitle">Unduh lagu di ponsel Anda untuk mendengarkannya di sini</string>
 
     <string name="auto_unavailable_title">Konten tidak tersedia</string>
 
@@ -1108,7 +911,6 @@
     <string name="hide_home_videos_subtitle">Shelves of only videos go too. Search, artists and playlists still show them</string>
     <string name="hide_top_picks">Hide Top Picks for You</string>
     <string name="speed_dial">Panggilan cepat</string>
-    <string name="speed_dial_subtitle">Tampilkan Dengarkan lagi dari YouTube sebagai kisi di bagian atas Beranda</string>
     <string name="hide_home_chips">Hide Category Chips</string>
     <string name="hide_home_moods">Hide Find Your Mood</string>
     <string name="customize_home">Sesuaikan Beranda</string>
@@ -1117,7 +919,6 @@
     <string name="square_video_thumbnails">Square video thumbnails</string>
     <string name="square_video_thumbnails_subtitle">Show music videos as squares everywhere, including the player</string>
     <string name="prefer_music_only">Replace music videos with tracks</string>
-    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">Penyelarasan audio cerdas</string>
     <string name="smart_version_alignment_subtitle">Menganalisis gelombang audio untuk mencocokkan momen pemutaran yang tepat</string>
 
@@ -1216,7 +1017,6 @@
 
     <string name="audio_pipeline">Audio Pipeline</string>
     <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
     <string name="cast_searching">Looking for devices…</string>
     <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
     <string name="cast_device_connecting">Connecting…</string>
@@ -1285,7 +1085,6 @@
     <plurals name="added_to_playlists_notice">
         <item quantity="other">Ditambahkan ke %1$d playlist</item>
     </plurals>
-    <string name="party_queue_full">Antrean penuh (maksimal %d lagu di pesta)</string>
 
 
 
@@ -1304,62 +1103,29 @@
     <string name="bt_codec_upgrade_detail_enable">Headphone Anda mendukung %1$s, tetapi ponsel memakai %2$s. Ketuk untuk membuka Tentang ponsel, ketuk Nomor versi 7 kali untuk mengaktifkan Opsi pengembang, lalu atur Codec Audio Bluetooth ke %1$s.</string>
     <string name="source_needs_lossless_bt_upgrade">Perlu output lossless · Bluetooth memakai %1$s, tetapi headphone Anda mendukung %2$s</string>
     <string name="source_needs_lossless_bt_unknown">Perlu output lossless · codec Bluetooth yang dipakai tidak bisa diketahui</string>
-    <string name="source_downloads_on">Unduhan diizinkan</string>
-    <string name="source_downloads_off">Hanya streaming</string>
     <string name="lossless_output_permission">Periksa codec Bluetooth</string>
-    <string name="lossless_output_permission_detail">Izinkan Perangkat di sekitar agar headphone LDAC atau LHDC bisa membuka addon lossless</string>
     <string name="cached_songs">Lagu dalam cache</string>
-    <string name="cached_songs_subtitle">Lagu dari YouTube dan JioSaavn di cache lagu</string>
-    <string name="cached_songs_empty">Belum ada lagu dalam cache. Lagu yang kamu putar dari YouTube atau JioSaavn akan muncul di sini.</string>
     <string name="cached_song_partial">Sebagian</string>
     <string name="remove_from_cache">Hapus dari cache</string>
     <string name="cached_song_remove">Hapus</string>
     <string name="removed_from_cache">Dihapus dari cache lagu</string>
     <string name="show_cache_folder">Tampilkan folder lagu dalam cache</string>
-    <string name="show_cache_folder_subtitle">Menambahkan folder di Pustaka berisi lagu YouTube dan JioSaavn yang disimpan di cache lagu</string>
     <string name="song_cache_unlimited">Tanpa batas</string>
     <string name="song_cache_unlimited_subtitle">Tanpa batas. Audio dalam cache bisa terus bertambah hingga penyimpanan penuh.</string>
     <string name="clear_song_cache_title">Hapus cache lagu?</string>
     <string name="clear_song_cache_warning">Semua lagu dalam cache akan dihapus dan folder lagu dalam cache akan dikosongkan. Lagu akan di-streaming lagi saat diputar berikutnya.</string>
-    <string name="import_spotify">Impor dari Spotify</string>
-    <string name="import_spotify_subtitle">Dari tautan playlist</string>
     <string name="local_playlist_subtitle">%1$d lagu · Di perangkat ini</string>
     <string name="lossless_output_permission_denied">Izin perangkat terdekat nonaktif</string>
     <string name="lossless_output_permission_denied_detail">Ketuk untuk membuka Pengaturan dan mengizinkan perangkat terdekat — tanpa itu codec Bluetooth Anda tidak bisa dibaca</string>
     <string name="recent_album">Album Terbaru</string>
     <string name="recent_ep">EP Terbaru</string>
     <string name="recent_single">Single Terbaru</string>
-    <string name="spotify">Spotify</string>
-    <string name="spotify_connect_subtitle">Masuk untuk memuat playlist Anda. Pemutaran memakai YouTube Music.</string>
-    <string name="spotify_disconnect">Putuskan</string>
-    <string name="spotify_empty_playlists">Tidak ada playlist di akun ini</string>
-    <string name="spotify_empty_tracks">Playlist ini tidak punya lagu</string>
-    <string name="spotify_import_button">Impor</string>
-    <string name="spotify_import_description">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music.</string>
-    <string name="spotify_import_description_local">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music dan disimpan di perangkat ini.</string>
-    <string name="spotify_import_done">‘%1$s’ diimpor</string>
-    <string name="spotify_import_empty_playlist">Tidak ada lagu di playlist ini</string>
-    <string name="spotify_import_failed">Gagal mengimpor playlist: %1$s</string>
-    <string name="spotify_import_fetching">Membaca playlist Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Itu bukan tautan playlist Spotify.</string>
-    <string name="spotify_import_local_fallback">Tidak bisa dibuat di YouTube Music, jadi ‘%1$s’ disimpan di perangkat ini.</string>
-    <string name="spotify_import_matching">Mencocokkan lagu %1$d dari %2$d</string>
-    <string name="spotify_import_none">Tidak ada lagu itu yang ditemukan di YouTube Music.</string>
-    <string name="spotify_import_title">Impor playlist Spotify</string>
-    <string name="spotify_import_unmatched">%1$d lagu tidak ditemukan di YouTube Music</string>
-    <string name="spotify_library_subtitle">Playlist Spotify Anda</string>
-    <string name="spotify_sign_in">Masuk dengan Spotify</string>
-    <string name="spotify_use_spdc_token">Gunakan token sp_dc</string>
-    <string name="spotify_track_unavailable">Lagu itu tidak ditemukan di YouTube Music</string>
     <string name="artist_signatures">Tanda tangan artis</string>
     <string name="artist_signatures_subtitle">Menampilkan tanda tangan tulisan tangan saat Apple Music tidak memiliki logo judul</string>
     <string name="artist_signatures_url">URL API tanda tangan</string>
     <string name="artist_signatures_url_hint">https://signatures.example.com</string>
     <string name="artist_signatures_unconfigured">Belum dikonfigurasi — ketuk untuk mengatur URL API</string>
     <string name="artist_signatures_test_failed">Tidak dapat menjangkau API di URL tersebut</string>
-    <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Tidak ada addon yang aktif. Tambahkan satu di Pengaturan → Sumber.</string>
     <string name="app_icon">Ikon aplikasi</string>
     <string name="app_icon_default">Default</string>
     <string name="show_queue_history">Tampilkan riwayat antrean</string>
@@ -1376,12 +1142,7 @@
     <string name="onboarding_title">Jutaan lagu, streaming di BitChord</string>
     <string name="onboarding_name_prompt">Anda ingin dipanggil apa?</string>
     <string name="onboarding_name_hint">Nama Anda</string>
-    <string name="onboarding_name_footer">Teman akan melihatnya saat Anda memakai Dengarkan Bersama. Anda bisa mengubahnya nanti di Pengaturan.</string>
     <string name="onboarding_next">Berikutnya</string>
-    <string name="onboarding_connect_title">Hubungkan akun YouTube Anda</string>
-    <string name="onboarding_connect_body">Bawa pustaka, playlist, dan mix Anda, lalu mulai sesi Dengarkan Bersama dengan teman.</string>
-    <string name="onboarding_sign_in_google">Masuk dengan Google</string>
-    <string name="onboarding_skip_sign_in">Lewati masuk</string>
     <string name="onboarding_back">Kembali</string>
     <string name="wear_os_section">BitChord untuk Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
@@ -1403,7 +1164,6 @@
     <string name="wear_os_install">Pasang</string>
     <string name="wear_os_update">Perbarui</string>
     <string name="wear_os_install_title">Pasang di jam tangan Anda</string>
-    <string name="wear_os_step_wifi">Hubungkan jam tangan ke Wi-Fi yang sama dengan ponsel ini.</string>
     <string name="wear_os_step_developer">Aktifkan Opsi pengembang di jam tangan. Galaxy Watch: Pengaturan → Tentang jam tangan → Informasi perangkat lunak → ketuk Versi perangkat lunak lima kali. Pixel Watch: Pengaturan → Sistem → Tentang → ketuk Nomor build tujuh kali.</string>
     <string name="wear_os_step_debugging">Di Opsi pengembang, aktifkan Debugging ADB dan Debugging nirkabel.</string>
     <string name="wear_os_step_pair">Ketuk Pasangkan perangkat baru, lalu masukkan kode enam digit yang ditampilkan jam tangan.</string>
@@ -1428,7 +1188,6 @@
     <string name="song_info_retry">Coba lagi</string>
     <string name="no_audio_version">No audio version found for this video</string>
     <string name="no_video_version">No video version found for this song</string>
-    <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
     <string name="opened_file">File yang dibuka</string>
     <string name="folders">Folder</string>
     <string name="folder">Folder</string>
@@ -1436,20 +1195,12 @@
     <string name="offline_playlist_empty">Playlist ini masih kosong. Tambahkan lagu dari menunya.</string>
     <string name="offline_liked_empty">Lagu yang kamu sukai di perangkat ini muncul di sini</string>
     <string name="saved_on_this_device">Disimpan di perangkat ini</string>
-    <string name="direct_source_stream_in_party">Nonaktif selama kamu dalam pesta Listen Together</string>
     <string name="direct_source_stream">Streaming langsung dari sumber</string>
     <string name="find_your_mood">Temukan Mood Anda</string>
     <string name="progressive_blur">Blur progresif</string>
     <string name="glass_performance">Performa kaca lebih baik</string>
     <string name="remove_from_history">Hapus dari riwayat</string>
     <string name="remove_from_history_failed">Tidak dapat menghapus dari riwayat</string>
-    <string name="addon_blocked_title">Tidak dapat memutar lagu ini</string>
-    <string name="addon_blocked_quality">Kualitas audio di %1$s diatur ke %2$s. Lagu dari %3$s hanya diputar dalam Lossless — ubah di Pengaturan → Kualitas audio untuk memutar lagu ini.</string>
-    <string name="addon_blocked_watch">Musik diputar melalui jam tangan Anda, yang membatasi audio di bawah Lossless. Lagu dari %1$s akan diputar lagi setelah ponsel Anda mengambil alih musik.</string>
-    <string name="download_addon_left_out_title">Mengunduh tanpa %1$s</string>
-    <string name="download_addon_not_allowed">%1$s tidak mengizinkan unduhan, jadi lagu Anda disimpan dari sumber Anda yang lain.</string>
-    <string name="download_addon_needs_lossless_output">%1$s hanya menyajikan musik saat headphone kabel, USB, atau kelas LDAC terhubung. Unduhan melewatinya sampai ada yang terhubung, jadi lagu Anda disimpan dari sumber Anda yang lain.</string>
-    <string name="show_listen_together_button">Tampilkan tombol Dengar bersama</string>
     <string name="show_listen_together_button_subtitle">Jika nonaktif, pemutar hanya menampilkan tombol output audio di antara lirik dan antrean</string>
     <string name="font">Font</string>
     <string name="font_default">Default</string>
@@ -1492,8 +1243,6 @@
     <string name="show_total_duration_subtitle">Menampilkan durasi penuh lagu, bukan sisa waktu</string>
     <string name="sleep_timer_fade_out">Pelankan sebelum jeda</string>
     <string name="sleep_timer_fade_out_subtitle">Menurunkan volume perlahan selama 30 detik terakhir</string>
-    <string name="disable_spotify_canvas">Nonaktifkan Spotify Canvas</string>
-    <string name="disable_spotify_canvas_subtitle">Jangan pernah gunakan Spotify Canvas. Sampul animasi berasal dari sumber lain</string>
     <plurals name="queue_removed_count">
         <item quantity="other">%1$d lagu dihapus</item>
     </plurals>
@@ -1504,28 +1253,17 @@
     <string name="queue_playlist_added">%1$d dari %2$d lagu ditambahkan</string>
     <string name="queue_playlist_partial">%1$s (%2$d tidak kompatibel, %3$d sudah ada, %4$d gagal)</string>
     <!-- Google Drive backup (DriveBackupScreen) -->
-    <string name="drive_backup_title">Cadangan Google Drive</string>
-    <string name="drive_backup_unavailable">Cadangan Google Drive memerlukan layanan Google Play, yang tidak ada di perangkat ini.</string>
     <string name="drive_backup_never">Belum pernah</string>
     <string name="drive_restore_failed">Pemulihan gagal: %1$s</string>
-    <string name="drive_account_header">Akun Google</string>
     <string name="drive_connect_failed">Tidak dapat terhubung: %1$s</string>
-    <string name="drive_connect">Hubungkan Google Drive</string>
-    <string name="drive_connect_subtitle">Pilih akun di ponsel ini untuk pencadangan</string>
-    <string name="drive_sign_in_again_subtitle">Akses Google Drive telah dihapus. Masuk lagi untuk terus mencadangkan.</string>
-    <string name="drive_sign_in_again">Masuk</string>
     <string name="drive_restore_header">Pulihkan</string>
-    <string name="drive_backup_footer">Cadangan disimpan di folder aplikasi tersembunyi di Google Drive Anda dan dihitung dalam penyimpanan Drive. Kata sandi dan info masuk tidak pernah disertakan. Untuk menghapusnya, buka Drive → Setelan → Kelola aplikasi.</string>
-    <string name="drive_restore_connect_first">Hubungkan akun Google terlebih dahulu</string>
     <string name="drive_restore_action">Pulihkan</string>
-    <string name="drive_disconnect_confirm_title">Putuskan Google Drive?</string>
     <string name="drive_backup_restoring">Memulihkan…</string>
     <string name="drive_frequency_daily">Harian</string>
     <string name="drive_frequency_weekly">Mingguan</string>
     <string name="drive_frequency_monthly">Bulanan</string>
     <!-- Google Drive sync across devices (DriveBackupScreen, DriveDevicesScreen) -->
     <string name="drive_auto_sync_header">Sinkronisasi otomatis</string>
-    <string name="drive_auto_sync_footer">Ponsel ini mengunggah riwayat dengarnya dan mengunduh riwayat perangkat Anda yang lain di latar belakang saat baterai tidak lemah. Sinkronisasi manual ikut dihitung dalam jadwal.</string>
     <string name="drive_choose_device">Pilih perangkat untuk ponsel ini</string>
     <string name="drive_choose_device_subtitle">Cadangkan sebagai perangkat baru, atau pulihkan sebagai perangkat yang sudah ada di Drive</string>
     <string name="drive_device_not_set">Pilih perangkat</string>
@@ -1534,15 +1272,11 @@
     <string name="drive_devices_failed">Tidak dapat memuat perangkat: %1$s</string>
     <string name="drive_devices_footer">Riwayat dengar dari setiap perangkat dijumlahkan di Replay. Ketuk perangkat untuk menghapus cadangannya.</string>
     <string name="drive_devices_header">Perangkat</string>
-    <string name="drive_devices_none">Belum ada perangkat di akun ini</string>
-    <string name="drive_devices_none_other">Belum ada perangkat lain di akun ini</string>
     <string name="drive_devices_title">Cadangkan atau pulihkan sebagai</string>
     <string name="drive_forked_notice">Ponsel lain dipulihkan sebagai perangkat ini, jadi ponsel ini sekarang disinkronkan sebagai %1$s.</string>
     <string name="drive_new_device">Cadangkan sebagai perangkat baru</string>
     <string name="drive_new_device_footer">Riwayat dengar ponsel ini tetap menjadi perangkatnya sendiri. Riwayat perangkat Anda yang lain ditambahkan di Replay.</string>
     <string name="drive_remove_confirm_title">Hapus cadangan %1$s?</string>
-    <string name="drive_remove_confirm_body">Cadangannya dihapus dari Google Drive dan riwayat dengarnya hilang dari Replay di semua perangkat Anda. Tindakan ini tidak dapat diurungkan.</string>
-    <string name="drive_delete_mine_body">Cadangan ponsel ini dihapus dari Google Drive dan sinkronisasi otomatis dimatikan. Replay di ponsel ini tetap menyimpan semuanya, dan Sinkronkan sekarang memulai cadangan baru.</string>
     <string name="drive_rename">Ganti nama</string>
     <string name="drive_rename_title">Ganti nama ponsel ini</string>
     <string name="drive_rename_message">Perangkat Anda yang lain akan menampilkan ponsel ini dengan nama ini.</string>
@@ -1552,7 +1286,6 @@
     <string name="drive_restore_as_subtitle">Pilih perangkat di Drive Anda untuk dilanjutkan</string>
     <string name="drive_restore_as_title">Pulihkan sebagai perangkat lain</string>
     <string name="drive_sync_done">Baru saja disinkronkan</string>
-    <string name="drive_sync_downloading">Mengunduh dari %1$s · %2$d dari %3$d</string>
     <string name="drive_sync_failed">Sinkronisasi gagal: %1$s</string>
     <string name="drive_sync_last">Sinkronisasi terakhir</string>
     <string name="drive_sync_now">Sinkronkan sekarang</string>
@@ -1562,11 +1295,8 @@
     <string name="drive_this_phone_header">Ponsel ini</string>
     <string name="drive_this_phone_subtitle">Perangkat yang digunakan ponsel ini untuk mencadangkan</string>
     <string name="drive_restore_confirm_title">Pulihkan sebagai %1$s?</string>
-    <string name="drive_restore_confirm_body">Ponsel ini menjadi %1$s. Riwayat dengar dan pengaturannya menggantikan milik ponsel ini, dan mulai sekarang ponsel ini disinkronkan sebagai %1$s. Info masuk tidak disertakan.</string>
     <string name="drive_disconnect_confirm_body">Sinkronisasi berhenti. Semua yang sudah ada di Drive tetap disimpan, dan riwayat perangkat Anda yang lain dihapus dari Replay di ponsel ini sampai Anda terhubung lagi.</string>
     <string name="drive_backup_row_subtitle">Cadangkan dan sinkronkan Replay di semua perangkat Anda</string>
-    <string name="drive_over_cellular">Sinkronkan lewat data seluler</string>
-    <string name="drive_over_cellular_subtitle">Jika nonaktif, sinkronisasi otomatis menunggu Wi-Fi</string>
     <string name="automix_art_transition">Transisi sampul</string>
     <string name="automix_art_transition_subtitle">Memadukan sampul antarlagu dengan mulus selama AutoMix.</string>
     <string name="automix_mini_art_transition">Transisi sampul di pemutar mini</string>
@@ -1630,50 +1360,6 @@
     <string name="haptic_feedback">Umpan balik haptik</string>
     <string name="haptic_feedback_subtitle">Bergetar pada kontrol dan saat pemutaran dijeda, dilanjutkan, atau berganti lagu, di ponsel ini dan jam tangan yang terhubung.</string>
     <string name="network">Jaringan</string>
-    <string name="proxy">Proksi</string>
-    <string name="proxy_auth_failed">Proksi menolak nama pengguna atau kata sandi.</string>
-    <string name="proxy_credentials_hint">Hanya jika proksi memintanya. Kata sandi disimpan terenkripsi di perangkat ini.</string>
-    <string name="proxy_enable">Gunakan proksi</string>
-    <string name="proxy_enable_subtitle">Kirim permintaan jaringan BitChord melalui proksi di bawah.</string>
-    <string name="proxy_host">Host</string>
-    <string name="proxy_host_hint">proxy.example.com atau 192.0.2.10</string>
-    <string name="proxy_host_required">Masukkan host proksi.</string>
-    <string name="proxy_https_note">Android tidak dapat membuka koneksi TLS ke proksi itu sendiri. Gunakan HTTP untuk tujuan HTTPS; keduanya diterowongkan dengan CONNECT.</string>
-    <string name="proxy_invalid_host">Masukkan nama host atau alamat IP yang valid.</string>
-    <string name="proxy_invalid_port">Masukkan port antara 1 dan 65535.</string>
-    <string name="proxy_mode">Mode</string>
-    <string name="proxy_not_configured">Diaktifkan, tetapi endpoint belum diatur</string>
-    <string name="proxy_off">Nonaktif - menggunakan koneksi langsung</string>
-    <string name="proxy_on">Aktif</string>
-    <string name="proxy_password">Kata sandi (opsional)</string>
-    <string name="proxy_port">Port</string>
-    <string name="proxy_port_hint">8080</string>
-    <string name="proxy_port_required">Masukkan port proksi.</string>
-    <string name="proxy_protocol">Protokol</string>
-    <string name="proxy_protocol_http">HTTP</string>
-    <string name="proxy_protocol_https">HTTPS</string>
-    <string name="proxy_protocol_socks5">SOCKS5</string>
-    <string name="proxy_reset">Atur ulang</string>
-    <string name="proxy_save">Simpan</string>
-    <string name="proxy_subtitle">Rutekan BitChord melalui proksi HTTP, HTTPS, atau SOCKS5.</string>
-    <string name="proxy_test">Uji koneksi</string>
-    <string name="proxy_test_failed">Tidak dapat terhubung: %1$s</string>
-    <string name="proxy_test_ok">Terhubung.</string>
-    <string name="proxy_testing">Menguji...</string>
-    <string name="proxy_unavailable">Proksi tidak dapat dijangkau.</string>
-    <string name="proxy_username">Nama pengguna (opsional)</string>
-    <string name="source_proxy">Proksi</string>
-    <string name="source_proxy_custom">Proksi khusus</string>
-    <string name="source_proxy_custom_detail">Gunakan proksi berbeda hanya untuk sumber ini.</string>
-    <string name="source_proxy_direct">Koneksi langsung</string>
-    <string name="source_proxy_direct_detail">Selalu terhubung tanpa proksi, meskipun proksi diaktifkan.</string>
-    <string name="source_proxy_edit">Pengaturan proksi</string>
-    <string name="source_proxy_inherit">Gunakan proksi aplikasi</string>
-    <string name="source_proxy_inherit_detail">Ikuti pengaturan Jaringan seluruh aplikasi.</string>
-    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
-    <string name="source_proxy_summary_direct">Koneksi langsung</string>
-    <string name="source_proxy_summary_inherit">Menggunakan proksi aplikasi</string>
-    <string name="source_proxy_test">Uji proksi sumber ini</string>
     <string name="auto_play_on_bluetooth_connection">Putar otomatis saat Bluetooth tersambung</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">Melanjutkan pemutaran saat headphone atau speaker Bluetooth tersambung, kecuali Anda menjedanya sendiri</string>
     <string name="disable_artist_video">Nonaktifkan video berulang artis</string>
@@ -1683,7 +1369,6 @@
     <string name="connect_track_not_portable">Lagu ini tidak bisa diputar di %1$s</string>
     <string name="connect_now_playing_here">Diputar di sini, dari %1$s</string>
     <string name="connect_pair_title">Sambungkan dengan %1$s?</string>
-    <string name="connect_pair_body">Pastikan %1$s juga menampilkan kode ini. Perangkat tersambung di jaringan Anda dapat mengontrol pemutaran dan menyalin add-on.</string>
     <string name="connect_pair_accept">Sambungkan</string>
     <string name="connect_pair_decline">Nanti saja</string>
     <string name="connect_playing_on">Diputar di %1$s</string>
@@ -1702,11 +1387,5 @@
     <string name="connect_peer_playing">Memutar %1$s</string>
     <string name="connect_peer_away">Tidak ada di jaringan ini</string>
     <string name="connect_forget">Lupakan</string>
-    <string name="connect_addons_on">Add-on di %1$s</string>
-    <string name="connect_addon_add">Tambahkan</string>
-    <string name="connect_addon_added_short">Ditambahkan</string>
-    <string name="connect_addon_added">%1$s ditambahkan</string>
-    <string name="connect_addon_already">%1$s sudah ada di sini</string>
-    <string name="connect_addon_failed">Tidak bisa menambahkan %1$s</string>
     <string name="connect_footer">Berfungsi di jaringan Wi-Fi atau Ethernet yang sama, di hotspot ponsel ini, dan lewat tethering USB. PC yang sudah tersambung akan terhubung kembali sendiri, bahkan setelah dimulai ulang atau berganti alamat IP.</string>
 </resources>

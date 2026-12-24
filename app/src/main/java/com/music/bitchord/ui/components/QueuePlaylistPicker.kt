@@ -96,7 +96,7 @@ fun QueuePlaylistPicker(
                         val counts = addToDevicePlaylists(picked, compatible)
                         complete(counts.first, counts.second, counts.third)
                     }
-                    else -> viewModel.addSongsToPlaylists(picked, compatible, complete)
+                    else -> viewModel.addSongsToPlaylists(picked.map { it.playlistId }, compatible, complete)
                 }
             }
         },
@@ -112,7 +112,7 @@ fun QueuePlaylistPicker(
                         if (created) complete(distinct, compatible.size - distinct, 0)
                         else complete(0, 0, compatible.size)
                     }
-                    else -> viewModel.createPlaylist(title, privacy, compatible, complete)
+                    else -> viewModel.createPlaylist(title, privacy.name, compatible, complete)
                 }
             }
         },

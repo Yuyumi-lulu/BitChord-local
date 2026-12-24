@@ -8,7 +8,6 @@
     <string name="audio_pipeline">Audio Pipeline</string>
     <string name="automix_analysis_status">ऑटोमिक्स · यह गाना: %1$s · अगला: %2$s</string>
     <string name="automix_not_supported_video">वीडियो गानों पर Automix समर्थित नहीं है</string>
-    <string name="automix_stopped_in_party">Automix: साथ में सुनें के दौरान बंद</string>
     <string name="automix_stopped_karaoke">Automix: कराओके चालू रहने तक रुका है</string>
     <string name="automix_waiting_cool">Automix: फ़ोन के ठंडा होने का इंतज़ार</string>
     <string name="autoplay">ऑटोप्ले</string>
@@ -37,15 +36,11 @@
     <string name="increase_lyrics_offset">Increase lyrics offset</string>
     <string name="instrumental">इंस्ट्रूमेंटल</string>
     <string name="like">पसंद</string>
-    <string name="listen_together">साथ में सुनें</string>
     <string name="listen_together_away">दूर हैं — उनकी जगह रखी है</string>
     <string name="listen_together_host">होस्ट</string>
-    <string name="listen_together_in_party">पार्टी में · %1$s</string>
     <string name="listen_together_jam">%1$s का जैम</string>
     <string name="listen_together_jam_unnamed">साथ में सुन रहे हैं</string>
     <string name="listen_together_manage">मैनेज करें</string>
-    <string name="listen_together_open">साथ में सुनें</string>
-    <string name="listen_together_open_count">साथ में सुन रहे हैं · %1$d</string>
     <string name="listen_together_you">आप</string>
     <string name="mixing">मिक्सिंग</string>
     <string name="lossless">लॉसलेस</string>
@@ -149,10 +144,8 @@
     <string name="card_songs_format">%1$s गाने</string>
     <string name="card_views_format">%1$s बार देखा गया</string>
     <string name="clear_search">खोज साफ़ करें</string>
-    <string name="downloaded">डाउनलोड किया गया</string>
     <string name="explore">एक्सप्लोर करें</string>
     <string name="library">लाइब्रेरी</string>
-    <string name="library_sign_in_description">अपने पसंदीदा गाने, प्लेलिस्ट और YouTube Music इतिहास देखने के लिए अपने Google खाते में साइन इन करें।</string>
     <string name="new_playlist">नई प्लेलिस्ट</string>
     <string name="on_device">डिवाइस पर</string>
     <string name="personalized_recommendations">अपने लिए पर्सनलाइज़्ड सुझाव पाएं</string>
@@ -166,9 +159,7 @@
     <string name="recent_searches">हाल की खोजें</string>
     <string name="replay_subtitle">आपके टॉप गाने, कलाकार, एल्बम और शैलियां</string>
     <string name="retry">फिर कोशिश करें</string>
-    <string name="saved_to_youtube_music">YouTube Music में सेव की गई</string>
     <string name="search">खोजें</string>
-    <string name="search_empty">YouTube Music पर लाखों गाने खोजें।</string>
     <string name="search_hint">कलाकार, गाने, लिरिक्स और बहुत कुछ</string>
     <string name="selected">चयनित</string>
     <string name="share">शेयर करें</string>
@@ -197,17 +188,12 @@
     <string name="shelf_top_tunes_right_now">इस समय के ट्रेंडिंग गाने</string>
     <string name="shelf_trending">ट्रेंडिंग</string>
     <string name="shelf_trending_community_playlists">ट्रेंडिंग कम्युनिटी प्लेलिस्ट</string>
-    <string name="shelf_youtube_charts">YouTube चार्ट्स</string>
     <string name="show_all">सभी देखें</string>
-    <string name="sign_in">साइन इन करें</string>
-    <string name="sign_in_youtube_music">YouTube Music में साइन इन करें</string>
     <string name="subscriptions">सदस्यताएं</string>
     <string name="your_replay">आपका Replay</string>
     <string name="your_listening_experience">आपका सुनने का अनुभव</string>
     <string name="default_replay_holder">BitChord श्रोता</string>
     <string name="member_since">सदस्य बने</string>
-    <string name="import_spotify">Spotify से आयात करें</string>
-    <string name="import_spotify_subtitle">प्लेलिस्ट लिंक से</string>
     <string name="search_library_empty">आपके लोकल म्यूज़िक फ़ोल्डर के गाने खोजें.</string>
     <string name="search_library_hint">गाने, कलाकार और एल्बम</string>
     <string name="search_library_no_results">लोकल म्यूज़िक में “%1$s” से मेल खाता कुछ नहीं.</string>
@@ -221,6 +207,5 @@
     <string name="queue_selection_remove">हटाएं</string>
     <string name="queue_add_all_to_playlist">सभी को प्लेलिस्ट में जोड़ें</string>
     <string name="mixes_yours">आपके मिक्स</string>
-    <string name="mixes_none">अभी कोई मिक्स नहीं है। सुनते रहें, YouTube Music आपके लिए मिक्स बनाएगा।</string>
     <string name="home_chip_empty">अभी यहाँ कुछ नहीं है।</string>
 </resources>

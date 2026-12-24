@@ -111,8 +111,6 @@ object ListeningStats {
 
     fun init(context: Context) {
         directory = File(context.filesDir, DIRECTORY)
-        // Other devices' months, added in by [summary]; see PeerListening.
-        PeerListening.init(context)
         // Opening a month means reading and parsing it, and the first thing to
         // ask for one is the playback sampler — on the main thread, a few
         // seconds into the first track. Done here instead, it has happened long
@@ -196,7 +194,6 @@ object ListeningStats {
                 // the credit has already been reduced to a person: asking about
                 // "Cheema Y & Gur Sidhu" gets a picture of nobody and a genre of
                 // nothing.
-                ArtistFacts.noticed(name)
                 val artist = bucket.artists.getOrPut(name.lowercase(Locale.ROOT)) {
                     NameEntry(name = name, art = song.thumbnailUrl)
                 }
@@ -329,7 +326,7 @@ object ListeningStats {
     suspend fun summary(period: ReplayPeriod): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
-        val facts = ArtistFacts.revision.value
+        val facts = 0
         // Every input to the merge, so the cache cannot be stale: which months
         // are on disk and what is in them ([version]), what is known about the
         // artists in them, which period was asked for, and — because "this
@@ -347,7 +344,7 @@ object ListeningStats {
         // entries fold into one row (a local file, say), the id that survives
         // is one this phone can open.
         fun monthBuckets(month: YearMonth): List<StoredBucket> =
-            listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
+            listOfNotNull(read(month.toString()))
         when {
             period.needsDayFilter() -> {
                 // Week may span two months: read both, filter by day.
@@ -429,9 +426,8 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
-    /** This device's copy of [month], then every other device's. See [summary]. */
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
-        listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
+        listOfNotNull(read(month.toString()))
 
     /** Every month with a file, oldest first. */
     fun months(): List<YearMonth> {
@@ -443,17 +439,8 @@ object ListeningStats {
         }.sorted()
     }
 
-    /**
-     * Every month with listening on this device or any other synced to it,
-     * oldest first: what the Replay reads, where [months] is what this device
-     * owns and uploads.
-     */
-    fun allMonths(): List<YearMonth> = (months() + PeerListening.months()).distinct().sorted()
+    fun allMonths(): List<YearMonth> = months()
 
-    /**
-     * Another device's months have been downloaded or dropped: the summary
-     * held is no longer the answer. See [PeerListening].
-     */
     fun peersChanged() {
         version++
         cached = null
@@ -756,8 +743,8 @@ object ListeningStats {
                         RankedEntry(
                             title = entry.name,
                             subtitle = entry.sub,
-                            artworkUrl = ArtistFacts.imageFor(entry.name) ?: entry.art,
-                            browseId = entry.id ?: ArtistFacts.browseIdFor(entry.name),
+                            artworkUrl = entry.art,
+                            browseId = entry.id ?: null,
                             ms = ms,
                             plays = plays,
                         )
@@ -769,8 +756,8 @@ object ListeningStats {
                         RankedEntry(
                             title = it.name,
                             subtitle = it.sub,
-                            artworkUrl = ArtistFacts.imageFor(it.name) ?: it.art,
-                            browseId = it.id ?: ArtistFacts.browseIdFor(it.name),
+                            artworkUrl = it.art,
+                            browseId = it.id ?: null,
                             ms = it.ms,
                             plays = it.plays,
                         )
@@ -803,7 +790,7 @@ object ListeningStats {
             val genrePlays = LinkedHashMap<String, Int>()
             val genreArt = LinkedHashMap<String, String?>()
             rankedArtists.forEach { artist ->
-                ArtistFacts.genresFor(artist.title).forEach { genre ->
+                emptyList<String>().forEach { genre ->
                     genreMs[genre] = (genreMs[genre] ?: 0L) + artist.ms
                     genrePlays[genre] = (genrePlays[genre] ?: 0) + artist.plays
                     if (genreArt[genre] == null) genreArt[genre] = artist.artworkUrl
@@ -815,7 +802,7 @@ object ListeningStats {
             // installed a build that started collecting them.
             rankedArtists.take(ARTISTS_TO_RESOLVE)
                 .filter { it.artworkUrl == null || it.browseId == null }
-                .forEach { ArtistFacts.noticed(it.title) }
+                .forEach { _ -> }
 
             val rankedGenres = genreMs.entries
                 .sortedByDescending { it.value }

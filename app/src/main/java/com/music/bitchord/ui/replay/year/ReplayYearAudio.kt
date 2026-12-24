@@ -12,7 +12,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.playback.AudioCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,10 +26,9 @@ import kotlinx.coroutines.launch
  * ## Why not the app's own player
  *
  * The clips must leave no trace. Through the main player they would land in the
- * queue and the history, count towards next year's Replay, scrobble, start
- * Automix analysing them and put each one in the notification. So the clips are
- * read straight off the same cache the lyrics share video cuts its audio from
- * ([AudioCache.opusShareSource]) into two players of their own that nothing else
+ * queue and the history, count towards next year's Replay, start Automix
+ * analysing them and put each one in the notification. So the clips are read
+ * straight from local files into two players of their own that nothing else
  * knows about.
  *
  * ## Why two players
@@ -83,23 +81,12 @@ class YearClipPlayer(private val context: Context, private val scope: CoroutineS
         volume = 0f
     }
 
-    /**
-     * [song]'s audio from [startMs], or null when there is none to read: a row
-     * from an addon has no YouTube recording to cut from, and the cache can't
-     * open anything before the player service has set it up.
-     */
     fun clipFor(song: Song, startMs: Long): Clip? {
-        val id = song.videoId
-        val key = "$id@$startMs"
-        if (id.startsWith("content://") || id.startsWith("file://")) {
-            return Clip(key, startMs) {
-                DefaultMediaSourceFactory(context).createMediaSource(MediaItem.fromUri(Uri.parse(id)))
-            }
-        }
-        if (!BestParts.isYouTubeId(id)) return null
-        val (factory, uri) = AudioCache.opusShareSource(id) ?: return null
+        val uri = song.localUri ?: song.videoId
+        if (!uri.startsWith("content://") && !uri.startsWith("file://")) return null
+        val key = "$uri@$startMs"
         return Clip(key, startMs) {
-            DefaultMediaSourceFactory(factory).createMediaSource(MediaItem.fromUri(uri))
+            DefaultMediaSourceFactory(context).createMediaSource(MediaItem.fromUri(Uri.parse(uri)))
         }
     }
 

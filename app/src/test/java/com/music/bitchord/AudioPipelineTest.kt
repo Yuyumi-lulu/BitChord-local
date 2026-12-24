@@ -175,13 +175,6 @@ class AudioPipelineTest {
     }
 
     @Test
-    fun `source lookup unwraps prefixed source track keys`() {
-        NerdStats.recordSource("inner-id-abc", "Qobuz FLAC")
-        val fullMediaId = "src:config-uuid-123::inner-id-abc"
-        assertEquals("Qobuz FLAC", NerdStats.sourceFor(fullMediaId))
-    }
-
-    @Test
     fun `clearDeclared drops the recorded source for that track`() {
         NerdStats.recordSource("track-abandoned", "Tidal HiFi")
         assertEquals("Tidal HiFi", NerdStats.sourceFor("track-abandoned"))

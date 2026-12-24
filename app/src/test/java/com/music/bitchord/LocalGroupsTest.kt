@@ -3,8 +3,6 @@ package com.music.bitchord
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.download.DownloadedCollection
-import com.music.bitchord.download.Downloads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,8 +16,8 @@ class LocalGroupsTest {
 
     @Test
     fun pageIds_roundTripNamesWithColons() {
-        val id = LocalGroups.albumPageId("local:downloads", "Live: At The Hall")
-        assertEquals("local:downloads", LocalGroups.folderOf(id))
+        val id = LocalGroups.albumPageId("local:all", "Live: At The Hall")
+        assertEquals("local:all", LocalGroups.folderOf(id))
         assertEquals(BrowseType.ALBUM, LocalGroups.typeOf(id))
         assertFalse(LocalGroups.isArtist(id))
 
@@ -31,8 +29,7 @@ class LocalGroupsTest {
 
     @Test
     fun folderOf_ignoresEverythingElse() {
-        assertNull(LocalGroups.folderOf("local:downloads"))
-        assertNull(LocalGroups.folderOf(Downloads.pageIdFor("MPREb_x")))
+        assertNull(LocalGroups.folderOf("local:all"))
         assertNull(LocalGroups.folderOf("local:group:bogus:all:x"))
         assertNull(LocalGroups.folderOf(null))
     }
@@ -49,22 +46,11 @@ class LocalGroupsTest {
     }
 
     @Test
-    fun albumsOf_namedReleaseWinsOverItsOwnTags() {
+    fun albumsOf_groupsByAlbumTag() {
         val tracks = listOf(song("a", "A", album = "Record"), song("b", "B", album = "Tagged"))
-        val downloaded = DownloadedCollection(
-            id = "MPREb_1",
-            title = "record",
-            subtitle = "",
-            thumbnailUrl = "art",
-            playlist = false,
-            songs = listOf(tracks[0]),
-        )
-        val albums = LocalGroups.albumsOf("local:downloads", tracks, listOf(downloaded))
-        assertEquals(listOf("record", "Tagged"), albums.map { it.title })
-        assertEquals(Downloads.pageIdFor("MPREb_1"), albums[0].browseId)
-        assertEquals("MPREb_1", albums[0].downloadId)
+        val albums = LocalGroups.albumsOf("local:all", tracks)
+        assertEquals(listOf("Record", "Tagged"), albums.map { it.title })
         assertEquals("Artist", albums[0].subtitle)
-        assertNull(albums[1].downloadId)
     }
 
     private fun file(id: String, title: String, path: String?) =
@@ -94,7 +80,6 @@ class LocalGroupsTest {
         assertEquals(listOf("", "1A2B-3C4D", "Music"), folders.map { it.subtitle })
         val rock = folders.last()
         assertEquals(listOf("a", "b"), rock.songs.map { it.videoId })
-        // The page reads the same rows back off a fresh listing.
         assertEquals(listOf("a", "b"), LocalGroups.songsOf(rock.browseId, tracks).map { it.videoId })
     }
 }

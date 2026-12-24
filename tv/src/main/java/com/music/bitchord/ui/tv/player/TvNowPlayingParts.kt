@@ -80,9 +80,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.media3.common.Player
 import com.music.bitchord.data.NerdStats
-import com.music.bitchord.data.canvas.CanvasArtwork
-import com.music.bitchord.data.canvas.CanvasRepository
-import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
@@ -96,7 +93,6 @@ import com.music.bitchord.sharedui.resources.ic_player_previous
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.data.settings.TvPlayerStyle
 import com.music.bitchord.ui.player.ArtworkMeshBackdrop
-import com.music.bitchord.ui.player.CanvasArtworkPlayer
 import com.music.bitchord.ui.player.SyncedLyricsPanel
 import com.music.bitchord.ui.player.rememberArtworkMesh
 import com.music.bitchord.ui.tv.components.TvActivityIndicator
@@ -169,13 +165,6 @@ internal fun TvNowPlayingStage(
 ) {
     // While the transport is up the lyrics fade out above it rather than run under it.
     val underControls by animateFloatAsState(if (controlsVisible) 1f else 0f, tween(320), label = "lyricsFade")
-    val canvasEnabled by AppSettings.animatedCanvas.collectAsState()
-    val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsState()
-    var canvas by remember(song.videoId) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(song.videoId, canvasEnabled, disableSpotifyCanvas) {
-        canvas = null
-        canvas = if (canvasEnabled) CanvasRepository.canvasFor(song) else null
-    }
     val side by animateFloatAsState(if (showLyrics) 1f else 0f, tween(520), label = "artToSide")
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -205,9 +194,6 @@ internal fun TvNowPlayingStage(
                 },
         ) {
             TvArtwork(url = song.thumbnailUrl, px = 720, shape = RectangleShape, modifier = Modifier.fillMaxSize())
-            canvas?.takeIf { !disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY }?.let {
-                CanvasArtworkPlayer(canvas = it, isPlaying = isPlaying, modifier = Modifier.fillMaxSize())
-            }
         }
 
         // With the transport away, the song is named under the cover: the title and
@@ -674,19 +660,17 @@ private fun khz(hz: Int): String {
 // Up Next
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** What plays after this song, with the queue's Shuffle, Repeat and Autoplay. */
+/** What plays after this song, with the queue's Shuffle and Repeat. */
 @Composable
 internal fun TvUpNext(
     queue: List<Song>,
     currentIndex: Int,
     shuffle: Boolean,
     repeatMode: Int,
-    autoplay: Boolean,
     firstCardFocus: FocusRequester,
     onJump: (Int) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
-    onToggleAutoplay: () -> Unit,
 ) {
     val upcoming = remember(queue, currentIndex) { queue.drop(currentIndex + 1) }
     Column {
@@ -717,18 +701,11 @@ internal fun TvUpNext(
                     size = 32.dp,
                     onClick = onCycleRepeat,
                 )
-                TvTransportButton(
-                    icon = BitChordIcons.Infinity,
-                    contentDescription = "Autoplay",
-                    active = autoplay,
-                    size = 32.dp,
-                    onClick = onToggleAutoplay,
-                )
             }
         }
         if (upcoming.isEmpty()) {
             Text(
-                text = if (autoplay) "Similar music will play when this song ends." else "Nothing is queued after this song.",
+                text = "Nothing is queued after this song.",
                 style = TvType.Callout,
                 color = TvGlass.TextSecondary,
                 modifier = Modifier

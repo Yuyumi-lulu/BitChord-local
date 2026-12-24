@@ -1,26 +1,10 @@
 package com.music.bitchord.data.settings
 
-import com.music.bitchord.data.model.HomeLayout
-import com.music.bitchord.data.webdav.update
 import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.haptics.HapticsSettings
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import androidx.media3.common.Player
-import com.music.bitchord.BuildConfig
-import com.music.bitchord.auth.AuthStore
-import com.music.bitchord.data.Http
-import com.music.bitchord.data.scrobbling.ScrobbleRetry
-import com.music.bitchord.data.canvas.SpotifyToken
-import com.music.bitchord.data.innertube.StreamResolver
-import com.music.bitchord.data.proxy.ProxyConfig
-import com.music.bitchord.data.proxy.ProxyProtocol
-import com.music.bitchord.data.proxy.ProxyRouter
-import com.music.bitchord.data.lyrics.LyricsSource
-import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
@@ -48,16 +32,6 @@ import kotlinx.serialization.json.Json
  * caps, and it is the only source that can answer at all when the ones
  * above it are skipped.
  */
-fun AudioQuality.permits(kind: SourceKind): Boolean = when (this) {
-    AudioQuality.LOSSLESS -> true
-    // No lossless answer is wanted here, and a source that can serve one is
-    // the slow half of the list: an addon fronting several catalogues walks
-    // all of them before it answers, which is seconds spent to land on a
-    // transcode JioSaavn already has at 320.
-    AudioQuality.HIGH -> !kind.canServeLossless
-    AudioQuality.MEDIUM, AudioQuality.LOW -> kind == SourceKind.YOUTUBE
-}
-
 /**
  * PCM format requested from Media3's AudioTrack sink.
  *
@@ -114,27 +88,6 @@ enum class BitPerfectMode {
  * [LOSSLESS] has no streaming counterpart at all: it is the only rung that lets
  * a configured source's bit-exact file end up as a file on disk.
  */
-enum class DownloadQuality(
-    /** Ceiling for the YouTube Opus ladder. [Int.MAX_VALUE] means "whichever rung is best". */
-    val maxKbps: Int,
-    val label: String,
-    val detail: String,
-    /** Roughly what one four-minute track costs at this rung, sans unit context. */
-    val perTrack: String,
-    /** Whether a source's bit-exact file is worth keeping, or a transcode will do. */
-    val keepsLossless: Boolean,
-) {
-    STANDARD(128, "Standard", "~128 kbps Opus · fits more on the device", "~4 MB", false),
-    HIGH(Int.MAX_VALUE, "High", "Best audio on offer; source quality first", "~8 MB", false),
-    LOSSLESS(
-        Int.MAX_VALUE,
-        "Lossless",
-        "Bit-exact if a source has it, best Opus if not",
-        "~35 MB",
-        true,
-    ),
-}
-
 enum class ThemeMode(val label: String) {
     SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
@@ -204,10 +157,7 @@ object AppSettings {
     private lateinit var prefs: SharedPreferences
 
     /** Home's layout is a list of rows, so it is stored as JSON rather than prefs of its own. */
-    private val homeLayoutJson = Json { ignoreUnknownKeys = true }
 
-    /** Encrypted store for Discord, WebDAV, SMB, proxy and other credentials. */
-    private lateinit var authStore: AuthStore
 
     /**
      * Quality ceilings, one per kind of connection — the point of the split is
@@ -223,23 +173,6 @@ object AppSettings {
      * is in [authStore] with the other credentials. [proxyConfig] is the
      * snapshot handed to [ProxyRouter] after every change.
      */
-    val proxyEnabled = MutableStateFlow(false)
-    val proxyProtocol = MutableStateFlow(ProxyProtocol.HTTP)
-    val proxyHost = MutableStateFlow("")
-    val proxyPort = MutableStateFlow(0)
-    val proxyUsername = MutableStateFlow("")
-    val proxyPassword = MutableStateFlow("")
-
-    val proxyConfig: ProxyConfig
-        get() = ProxyConfig(
-            enabled = proxyEnabled.value,
-            protocol = proxyProtocol.value,
-            host = proxyHost.value,
-            port = proxyPort.value,
-            username = proxyUsername.value,
-            password = proxyPassword.value,
-        )
-
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
 
@@ -260,7 +193,6 @@ object AppSettings {
      * path already did on an uncapped connection, and [migrateDownloadQuality]
      * keeps it that way for the people it didn't.
      */
-    val downloadQuality = MutableStateFlow(DownloadQuality.LOSSLESS)
 
     /**
      * Refuse to start a download while the connection charges for data.
@@ -604,7 +536,6 @@ object AppSettings {
      * is the default — the feed's own order, every row shown — and is what
      * "Restore default" returns to.
      */
-    val homeLayout = MutableStateFlow(HomeLayout.Default)
 
     /** Music videos are square wherever they show — see [com.music.bitchord.ui.components.VideoThumbnails]. */
     val squareVideoThumbnails = MutableStateFlow(false)
@@ -766,7 +697,6 @@ object AppSettings {
     val syncedLyrics = MutableStateFlow(true)
 
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
-    val lyricsSources = MutableStateFlow(LyricsSource.offered.toSet())
 
     /**
      * The order [lyricsSources] are asked in — see [LyricsRepository][com.music.bitchord.data.lyrics.LyricsRepository]:
@@ -776,7 +706,6 @@ object AppSettings {
      * [LyricsSource.offered] rather than a subset — enabling and ordering are
      * independent choices.
      */
-    val lyricsSourceOrder = MutableStateFlow<List<LyricsSource>>(LyricsSource.offered)
 
     /**
      * Off, the highest-priority source to answer at all is taken as the
@@ -1101,17 +1030,13 @@ object AppSettings {
      * each open of the encrypted store is a keystore round trip, and a second
      * one here was a measurable slice of cold start.
      */
-    fun init(context: Context, authStore: AuthStore) {
+    fun init(context: Context) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
-        this.authStore = authStore
-        moveSecretsOutOfSettings()
-        com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(
             context,
             likedTitle = context.getString(com.music.bitchord.R.string.auto_liked),
         )
         readAll()
-        watchConnection(context)
     }
 
     /**
@@ -1130,75 +1055,7 @@ object AppSettings {
         readAll()
     }
 
-    /**
-     * Saves the app-wide proxy and applies it to new connections.
-     *
-     * One setter rather than six: a form is saved as a whole, and applying the
-     * six fields one at a time would briefly route through a half-written
-     * endpoint. The old connections are evicted after the router has the new
-     * value, so a keep-alive socket cannot carry a request around it.
-     */
-    fun setProxyConfig(config: ProxyConfig) {
-        if (!this::prefs.isInitialized) return
-        val normalized = config.normalized()
-        val previous = proxyConfig
-        proxyEnabled.value = normalized.enabled
-        proxyProtocol.value = normalized.protocol
-        proxyHost.value = normalized.host
-        proxyPort.value = normalized.port
-        proxyUsername.value = normalized.username
-        proxyPassword.value = normalized.password
-        putSecret(KEY_PROXY_PASSWORD, normalized.password)
-        prefs.edit()
-            .putBoolean(KEY_PROXY_ENABLED, normalized.enabled)
-            .putString(KEY_PROXY_PROTOCOL, normalized.protocol.name)
-            .putString(KEY_PROXY_HOST, normalized.host)
-            .putInt(KEY_PROXY_PORT, normalized.port)
-            .putString(KEY_PROXY_USERNAME, normalized.username)
-            .apply()
-        ProxyRouter.setGlobal(normalized)
-        if (previous != normalized) Http.evictConnections()
-    }
-
-    /** Clears the app-wide proxy. Per-source overrides are left alone. */
-    fun clearProxy() = setProxyConfig(ProxyConfig())
-
-    /**
-     * Credentials ([SECRETS]) live in [authStore]'s encrypted file, not this
-     * one: this file is in Android's Auto Backup, so a scrobbler session key or
-     * the Spotify cookie kept here was copied to the cloud in plain text and
-     * came back on any phone restored from it.
-     *
-     * Older versions kept them here, so they are moved once — and also after an
-     * Auto Backup restore from such a version, which writes them back. A value
-     * already in the encrypted store wins: it is the one written since.
-     */
-    private fun moveSecretsOutOfSettings() {
-        val stale = SECRETS.filter { prefs.contains(it) }
-        if (stale.isEmpty()) return
-        stale.forEach { key ->
-            val value = prefs.getString(key, null)
-            if (!value.isNullOrEmpty() && !authStore.hasSettingSecret(key)) {
-                authStore.setSettingSecret(key, value)
-            }
-        }
-        prefs.edit().apply { stale.forEach { remove(it) } }.apply()
-    }
-
-    private fun secret(key: String): String = authStore.settingSecret(key).orEmpty()
-
-    private fun putSecret(key: String, value: String) = authStore.setSettingSecret(key, value)
-
     private fun readAll() {
-        proxyEnabled.value = prefs.getBoolean(KEY_PROXY_ENABLED, false)
-        proxyProtocol.value = runCatching {
-            ProxyProtocol.valueOf(prefs.getString(KEY_PROXY_PROTOCOL, null).orEmpty())
-        }.getOrDefault(ProxyProtocol.HTTP)
-        proxyHost.value = prefs.getString(KEY_PROXY_HOST, "").orEmpty()
-        proxyPort.value = prefs.getInt(KEY_PROXY_PORT, 0)
-        proxyUsername.value = prefs.getString(KEY_PROXY_USERNAME, "").orEmpty()
-        proxyPassword.value = secret(KEY_PROXY_PASSWORD)
-        ProxyRouter.setGlobal(proxyConfig)
 
         migrateSingleQuality()
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
@@ -1207,8 +1064,6 @@ object AppSettings {
             KEY_UPGRADE_LENGTH_SLACK_SECONDS,
             DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS,
         ).coerceIn(MIN_UPGRADE_LENGTH_SLACK_SECONDS, MAX_UPGRADE_LENGTH_SLACK_SECONDS)
-        migrateDownloadQuality()
-        downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
@@ -1301,11 +1156,6 @@ object AppSettings {
         karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
-        homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
-            ?.let { stored ->
-                runCatching { homeLayoutJson.decodeFromString(HomeLayout.serializer(), stored) }.getOrNull()
-            }
-            ?: HomeLayout.Default
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
@@ -1347,16 +1197,11 @@ object AppSettings {
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
-        lyricsSources.value = readLyricsSources()
-        lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
-        lastfmSessionKey.value = secret(KEY_LASTFM_SESSION_KEY)
-        lastfmApiKey.value = secret(KEY_LASTFM_API_KEY).ifBlank { BuildConfig.LASTFM_API_KEY }
-        lastfmSecret.value = secret(KEY_LASTFM_SECRET).ifBlank { BuildConfig.LASTFM_SECRET }
         lastfmEndpoint.value = prefs.getString(KEY_LASTFM_ENDPOINT, "").orEmpty()
         lastfmScrobbleEnabled.value = prefs.getBoolean(KEY_LASTFM_SCROBBLE_ENABLED, false)
         lastfmNowPlaying.value = prefs.getBoolean(KEY_LASTFM_NOW_PLAYING, false) && lastfmScrobbleEnabled.value
@@ -1365,17 +1210,14 @@ object AppSettings {
         scrobbleDelayPercent.value = prefs.getFloat(KEY_SCROBBLE_DELAY_PERCENT, 0.5f)
         scrobbleDelaySeconds.value = prefs.getInt(KEY_SCROBBLE_DELAY_SECONDS, 180)
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
-        listenBrainzToken.value = secret(KEY_LISTENBRAINZ_TOKEN)
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         resonanceEnabled.value = prefs.getBoolean(KEY_RESONANCE_ENABLED, false)
         resonanceServer.value = prefs.getString(KEY_RESONANCE_SERVER, "").orEmpty()
         resonanceUsername.value = prefs.getString(KEY_RESONANCE_USERNAME, "").orEmpty()
-        resonanceApiKey.value = secret(KEY_RESONANCE_API_KEY)
         resonancePrimaryArtistOnly.value = prefs.getBoolean(KEY_RESONANCE_PRIMARY_ARTIST_ONLY, false)
         resonanceThresholdPercent.value =
             prefs.getInt(KEY_RESONANCE_THRESHOLD_PERCENT, DEFAULT_RESONANCE_THRESHOLD_PERCENT)
                 .coerceIn(MIN_RESONANCE_THRESHOLD_PERCENT, MAX_RESONANCE_THRESHOLD_PERCENT)
-        spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
@@ -1387,28 +1229,7 @@ object AppSettings {
             ?: LibrarySort.DEFAULT
         detailSongSorts.value = readDetailSongSorts()
         localMusicFolderUri.value = prefs.getString(KEY_LOCAL_MUSIC_FOLDER_URI, "").orEmpty()
-        webdavUrl.value = prefs.getString(KEY_WEBDAV_URL, "").orEmpty()
-        webdavUsername.value = prefs.getString(KEY_WEBDAV_USERNAME, "").orEmpty()
-        webdavPassword.value = authStore.webdavPassword.orEmpty()
-        smbHost.value = prefs.getString(KEY_SMB_HOST, "").orEmpty()
-        smbShare.value = prefs.getString(KEY_SMB_SHARE, "").orEmpty()
-        smbBasePath.value = prefs.getString(KEY_SMB_BASE_PATH, "").orEmpty()
-        smbUsername.value = prefs.getString(KEY_SMB_USERNAME, "").orEmpty()
-        smbPassword.value = authStore.smbPassword.orEmpty()
-        com.music.bitchord.data.smb.SmbAuth.update(
-            smbHost.value,
-            smbShare.value,
-            smbBasePath.value,
-            smbUsername.value,
-            smbPassword.value,
-        )
-        com.music.bitchord.data.webdav.WebDavAuth.update(
-            webdavUrl.value,
-            webdavUsername.value,
-            webdavPassword.value,
-        )
         pinnedPlaylists.value = readPinnedPlaylists()
-        discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
         discordAvatar.value = prefs.getString(KEY_DISCORD_AVATAR, "").orEmpty()
@@ -1466,62 +1287,6 @@ object AppSettings {
         return runCatching { AudioQuality.valueOf(stored) }.getOrDefault(AudioQuality.LOSSLESS)
     }
 
-    /**
-     * Write down what the download path was already doing, before it starts
-     * being asked instead.
-     *
-     * Download quality used to be derived rather than chosen: a lossless copy
-     * was kept when `SourceResolver.requestForNow()` said Lossless, which meant
-     * a download quietly turned on the lossless preference and off again with
-     * it. Someone who switched that off on the Sources screen was getting AAC
-     * downloads on purpose, and defaulting them to Lossless now would answer a
-     * question they had already answered — with thirty-five megabytes a track.
-     *
-     * The ceilings are deliberately *not* consulted. They were only in that
-     * derivation because there was nowhere else to say "not on mobile data",
-     * and [wifiOnlyDownloads] is now where that is said.
-     */
-    private fun migrateDownloadQuality() {
-        if (prefs.contains(KEY_QUALITY_DOWNLOAD)) return
-        // Was derived from the old `losslessAudio` switch, which defaulted to
-        // on; LOSSLESS is what that produced for all but the few installs that
-        // had turned it off, and is the default a fresh install gets anyway.
-        prefs.edit().putString(KEY_QUALITY_DOWNLOAD, DownloadQuality.LOSSLESS.name).apply()
-    }
-
-    private fun readDownloadQuality(): DownloadQuality {
-        val stored = prefs.getString(KEY_QUALITY_DOWNLOAD, null) ?: return DownloadQuality.LOSSLESS
-        return runCatching { DownloadQuality.valueOf(stored) }.getOrDefault(DownloadQuality.LOSSLESS)
-    }
-
-    /**
-     * Track the active network so [effectiveAudioQuality] can answer without
-     * touching ConnectivityManager. Stream resolution happens off the main
-     * thread mid-playback; a callback keeps that lookup off the hot path and
-     * lets the settings page show which ceiling is currently in force.
-     */
-    private fun watchConnection(context: Context) {
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-        val refresh = {
-            meteredConnection.value = runCatching {
-                if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered
-            }.getOrNull()
-        }
-        refresh()
-        runCatching {
-            manager.registerDefaultNetworkCallback(
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) = refresh()
-                    override fun onLost(network: Network) = refresh()
-                    override fun onCapabilitiesChanged(
-                        network: Network,
-                        capabilities: NetworkCapabilities,
-                    ) = refresh()
-                },
-            )
-        }
-    }
-
     fun setAutoplay(value: Boolean) {
         autoplay.value = value
         prefs.edit().putBoolean(KEY_AUTOPLAY, value).apply()
@@ -1559,11 +1324,6 @@ object AppSettings {
         )
         upgradeLengthSlackSeconds.value = normalized
         prefs.edit().putInt(KEY_UPGRADE_LENGTH_SLACK_SECONDS, normalized).apply()
-    }
-
-    fun setDownloadQuality(value: DownloadQuality) {
-        downloadQuality.value = value
-        prefs.edit().putString(KEY_QUALITY_DOWNLOAD, value.name).apply()
     }
 
     fun setWifiOnlyDownloads(value: Boolean) {
@@ -1648,7 +1408,6 @@ object AppSettings {
         youtubePremiumAudio.value = value
         prefs.edit().putBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, value).apply()
         // Remembered URLs were picked under the old route; the next play asks again.
-        StreamResolver.forgetResolved()
     }
 
     fun setSpatialAudio(value: Boolean) {
@@ -1872,15 +1631,6 @@ object AppSettings {
     }
 
     /** Saves the listener's Home order and visibility. An empty layout restores the default. */
-    fun setHomeLayout(layout: HomeLayout) {
-        homeLayout.value = layout
-        prefs.edit()
-            .putString(KEY_HOME_LAYOUT, homeLayoutJson.encodeToString(HomeLayout.serializer(), layout))
-            .apply()
-    }
-
-    fun resetHomeLayout() = setHomeLayout(HomeLayout.Default)
-
     fun setSquareVideoThumbnails(value: Boolean) {
         squareVideoThumbnails.value = value
         VideoThumbnails.square = value
@@ -1963,93 +1713,9 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SYNCED_LYRICS, value).apply()
     }
 
-    fun setLyricsSources(value: Set<LyricsSource>) {
-        lyricsSources.value = value
-        prefs.edit()
-            .putString(KEY_LYRICS_SOURCES, value.joinToString(",") { it.name })
-            // Everything that was on the list this choice was made from, so a
-            // later build can tell a source the user turned off from one they
-            // have never been shown. See [readLyricsSources].
-            .putString(KEY_LYRICS_SOURCES_SEEN, LyricsSource.offered.joinToString(",") { it.name })
-            .apply()
-    }
-
-    /**
-     * Stored as a joined list of names rather than a string set: a name that
-     * no longer exists — a source dropped in a later build — has to fall out
-     * quietly, and the default when nothing has been saved is "all of them",
-     * which a missing key and an empty set would otherwise be unable to tell
-     * apart.
-     *
-     * A source *added* by an upgrade is enabled rather than left out. Absence
-     * from a saved list is a decision only about the sources that list was
-     * chosen from; a new one was never on it, so its absence says nothing, and
-     * treating it as "off" would ship a source nobody could discover without
-     * first going and looking for it. [KEY_LYRICS_SOURCES_SEEN] is what makes
-     * the two cases distinguishable — before it existed, [LEGACY_SOURCES]
-     * stands in as the list of everything there was to have an opinion about.
-     */
-    private fun readLyricsSources(): Set<LyricsSource> {
-        val stored = prefs.getString(KEY_LYRICS_SOURCES, null)
-            ?: return LyricsSource.offered.toSet()
-        val chosen = stored.split(",").toSources()
-        val seen = prefs.getString(KEY_LYRICS_SOURCES_SEEN, null)
-            ?.split(",")?.toSources()
-            ?: LEGACY_SOURCES
-        return (chosen + LyricsSource.entries.filter { it !in seen }).filterNot { it.hidden }.toSet()
-    }
-
-    private fun List<String>.toSources(): Set<LyricsSource> =
-        mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }.toSet()
-
-    /**
-     * The sources that existed before [KEY_LYRICS_SOURCES_SEEN] was written.
-     * Fixed forever: it describes what an old build could have saved, so it
-     * does not grow when [LyricsSource] does.
-     */
-    private val LEGACY_SOURCES = setOf(
-        LyricsSource.LYRICS_PLUS,
-        LyricsSource.BETTER_LYRICS,
-        LyricsSource.SIMP_MUSIC,
-        LyricsSource.KUGOU,
-        LyricsSource.LRCLIB,
-        LyricsSource.GENIUS,
-    )
-
-    fun setLyricsSourceOrder(value: List<LyricsSource>) {
-        lyricsSourceOrder.value = value
-        prefs.edit().putString(KEY_LYRICS_SOURCE_ORDER, value.joinToString(",") { it.name }).apply()
-    }
-
-    /**
-     * A named source dropped from the stored order — an upgrade removed or
-     * hid it since it was saved — falls out on read; one added since slots in
-     * after its declared neighbour (see [LyricsSource.ordered]), so a fresh
-     * install and an upgraded one agree on where a new source lands until the
-     * user says otherwise.
-     */
-    private fun readLyricsSourceOrder(): List<LyricsSource> {
-        val stored = prefs.getString(KEY_LYRICS_SOURCE_ORDER, null)
-            ?: return LyricsSource.offered
-        val saved = stored.split(",")
-            .mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }
-        return LyricsSource.ordered(saved)
-    }
-
     fun setPrioritizeSyllableSync(value: Boolean) {
         prioritizeSyllableSync.value = value
         prefs.edit().putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, value).apply()
-    }
-
-    /**
-     * Puts the source list, its order and [prioritizeSyllableSync] back the
-     * way a fresh install finds them. [syncedLyrics] itself is left alone —
-     * this is "start over on *which* lyrics", not "turn lyrics off".
-     */
-    fun resetLyricsSourceSettings() {
-        setLyricsSources(LyricsSource.offered.toSet())
-        setLyricsSourceOrder(LyricsSource.offered)
-        setPrioritizeSyllableSync(false)
     }
 
     fun setAnimatedCanvas(value: Boolean) {
@@ -2158,22 +1824,15 @@ object AppSettings {
     }
 
     fun setLastfmSessionKey(value: String) {
-        lastfmSessionKey.value = value
-        putSecret(KEY_LASTFM_SESSION_KEY, value)
         // Disconnecting is a sign-out: the listens waiting to be delivered
         // belong to the account that just left and must not be sent under the
         // next one, nor left on disk for it to find.
-        if (value.isBlank()) ScrobbleRetry.clearLastFm()
     }
 
     fun setLastfmApiKey(value: String) {
-        lastfmApiKey.value = value
-        putSecret(KEY_LASTFM_API_KEY, value)
     }
 
     fun setLastfmSecret(value: String) {
-        lastfmSecret.value = value
-        putSecret(KEY_LASTFM_SECRET, value)
     }
 
     fun setLastfmEndpoint(value: String) {
@@ -2182,9 +1841,6 @@ object AppSettings {
     }
 
     fun setSpotifySpdcToken(value: String) {
-        spotifySpdcToken.value = value
-        putSecret(KEY_SPOTIFY_SPDC_TOKEN, value)
-        SpotifyToken.invalidate()
     }
 
     fun setLastfmScrobbleEnabled(value: Boolean) {
@@ -2278,9 +1934,6 @@ object AppSettings {
     }
 
     fun setListenBrainzToken(value: String) {
-        listenBrainzToken.value = value
-        putSecret(KEY_LISTENBRAINZ_TOKEN, value)
-        if (value.isBlank()) ScrobbleRetry.clearListenBrainz()
     }
 
     fun setListenBrainzPrimaryArtistOnly(value: Boolean) {
@@ -2306,9 +1959,6 @@ object AppSettings {
     }
 
     fun setResonanceApiKey(value: String) {
-        resonanceApiKey.value = value
-        putSecret(KEY_RESONANCE_API_KEY, value)
-        if (value.isBlank()) ScrobbleRetry.clearResonance()
     }
 
     fun setResonancePrimaryArtistOnly(value: Boolean) {
@@ -2332,8 +1982,6 @@ object AppSettings {
 
     /** Writes through to the encrypted store; pass "" to disconnect. */
     fun setDiscordToken(value: String) {
-        discordToken.value = value
-        authStore.discordToken = value.ifEmpty { null }
     }
 
     fun setDiscordAccount(username: String, name: String, avatar: String?) {
@@ -2453,96 +2101,6 @@ object AppSettings {
     fun setLocalMusicFolderUri(value: String) {
         localMusicFolderUri.value = value
         prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
-    }
-
-    fun setWebDavUrl(value: String) {
-        val normalized = value.trim().trimEnd('/')
-        webdavUrl.value = normalized
-        prefs.edit().putString(KEY_WEBDAV_URL, normalized).apply()
-        publishWebDavAuth()
-    }
-
-    fun setWebDavUsername(value: String) {
-        val normalized = value.trim()
-        webdavUsername.value = normalized
-        prefs.edit().putString(KEY_WEBDAV_USERNAME, normalized).apply()
-        publishWebDavAuth()
-    }
-
-    /** Writes through to the encrypted store; pass "" to forget. */
-    fun setWebDavPassword(value: String) {
-        webdavPassword.value = value
-        authStore.webdavPassword = value.ifEmpty { null }
-        publishWebDavAuth()
-    }
-
-    fun clearWebDav() {
-        setWebDavUrl("")
-        setWebDavUsername("")
-        setWebDavPassword("")
-    }
-
-    fun setSmbHost(value: String) {
-        val normalized = value.trim()
-        smbHost.value = normalized
-        prefs.edit().putString(KEY_SMB_HOST, normalized).apply()
-        publishSmbAuth()
-    }
-
-    fun setSmbShare(value: String) {
-        val normalized = value.trim().trim('/')
-        smbShare.value = normalized
-        prefs.edit().putString(KEY_SMB_SHARE, normalized).apply()
-        publishSmbAuth()
-    }
-
-    fun setSmbBasePath(value: String) {
-        val normalized = value.trim().trim('/')
-        smbBasePath.value = normalized
-        prefs.edit().putString(KEY_SMB_BASE_PATH, normalized).apply()
-        publishSmbAuth()
-    }
-
-    fun setSmbUsername(value: String) {
-        val normalized = value.trim()
-        smbUsername.value = normalized
-        prefs.edit().putString(KEY_SMB_USERNAME, normalized).apply()
-        publishSmbAuth()
-    }
-
-    /** Writes through to the encrypted store; pass "" to forget. */
-    fun setSmbPassword(value: String) {
-        smbPassword.value = value
-        authStore.smbPassword = value.ifEmpty { null }
-        publishSmbAuth()
-    }
-
-    fun clearSmb() {
-        setSmbHost("")
-        setSmbShare("")
-        setSmbBasePath("")
-        setSmbUsername("")
-        setSmbPassword("")
-    }
-
-    private fun publishSmbAuth() {
-        if (!this::prefs.isInitialized || !this::authStore.isInitialized) return
-        com.music.bitchord.data.smb.SmbAuth.update(
-            smbHost.value,
-            smbShare.value,
-            smbBasePath.value,
-            smbUsername.value,
-            smbPassword.value,
-        )
-    }
-
-    private fun publishWebDavAuth() {
-        if (!this::prefs.isInitialized || !this::authStore.isInitialized) return
-        com.music.bitchord.data.webdav.WebDavAuth.update(
-            webdavUrl.value,
-            webdavUsername.value,
-            webdavPassword.value,
-        )
     }
 
     private fun readLocalMusicSort(key: String): LocalMusicSort =

@@ -34,12 +34,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
-import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.model.LikeStatus
+import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.TvSettings
 import com.music.bitchord.playback.PlayerState
-import com.music.bitchord.playback.toggleAutoplay
 import com.music.bitchord.playback.toggleShuffle
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.tv.dialogs.TvSongActionMenuDialog
@@ -97,22 +96,16 @@ fun TvNowPlayingScreen(
     val position = playerState.position
     val durationMs = playerState.durationMs
 
-    val lyrics by viewModel.lyrics.collectAsState()
+    val lyricsState by viewModel.lyrics.collectAsState()
+    val lyrics = (lyricsState as? UiState.Success)?.data
     val lyricsChecked by viewModel.lyricsChecked.collectAsState()
-    val likeOverrides by LikeState.overrides.collectAsState()
-    val isLiked = likeOverrides[song.videoId] == LikeStatus.LIKE
+    val likeStatuses by viewModel.likeStatuses.collectAsState()
+    val isLiked = likeStatuses[song.localUri ?: song.videoId] == LikeStatus.LIKE
     val shuffle by com.music.bitchord.playback.QueueShuffle.enabled.collectAsState()
-    val autoplay by AppSettings.autoplay.collectAsState()
     val playerStyle by TvSettings.tvPlayerStyle.collectAsState()
 
-    LaunchedEffect(song.videoId, durationMs) {
-        viewModel.loadLyrics(
-            videoId = song.videoId,
-            title = song.title,
-            artist = song.artist,
-            durationMs = durationMs.coerceAtLeast(0L),
-            album = song.albumName,
-        )
+    LaunchedEffect(song.videoId, song.localUri) {
+        viewModel.loadLyrics(song)
     }
 
     var lyricsHidden by rememberSaveable { mutableStateOf(false) }
@@ -249,7 +242,7 @@ fun TvNowPlayingScreen(
             position = position,
             lyrics = lyrics.orEmpty(),
             showLyrics = showLyrics,
-            lyricsLoading = !lyricsChecked && lyrics == null && !lyricsHidden,
+            lyricsLoading = lyricsChecked != (song.localUri ?: song.videoId) && lyrics == null && !lyricsHidden,
             controlsVisible = controlsVisible,
             onSeek = { mediaController?.seekTo(it) },
             modifier = Modifier.graphicsLayer { alpha = dim },
@@ -278,7 +271,7 @@ fun TvNowPlayingScreen(
                     if (scrubTarget != null) commitScrub() else togglePlay()
                 },
                 onOpenUpNext = { upNextOpen = true },
-                onToggleLike = { viewModel.toggleLike(song.videoId) },
+                onToggleLike = { viewModel.toggleLike(song) },
                 onToggleLyrics = { lyricsHidden = !lyricsHidden },
                 onToggleUpNext = { upNextOpen = !upNextOpen },
                 onMore = { sheet = PlayerSheet.Menu },
@@ -288,7 +281,6 @@ fun TvNowPlayingScreen(
                         currentIndex = playerState.queueIndex,
                         shuffle = shuffle,
                         repeatMode = playerState.repeatMode,
-                        autoplay = autoplay,
                         firstCardFocus = upNextFocus,
                         onJump = { index ->
                             mediaController?.seekToDefaultPosition(index)
@@ -306,7 +298,6 @@ fun TvNowPlayingScreen(
                                 it.repeatMode = next
                             }
                         },
-                        onToggleAutoplay = { mediaController?.toggleAutoplay() },
                     )
                 },
             )
@@ -325,7 +316,7 @@ fun TvNowPlayingScreen(
             isLiked = isLiked,
             viewModel = viewModel,
             mediaController = mediaController,
-            onToggleLike = { viewModel.toggleLike(song.videoId) },
+            onToggleLike = { viewModel.toggleLike(song) },
             onDismiss = { sheet = null },
         )
         null -> Unit

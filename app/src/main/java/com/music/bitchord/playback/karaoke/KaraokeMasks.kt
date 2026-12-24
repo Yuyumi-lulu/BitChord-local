@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.MediaDataSource
 import android.net.Uri
 import android.util.Log
-import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.smart.AudioDecoder
 import com.music.bitchord.playback.smart.AutomixModels
 import com.music.bitchord.playback.smart.LocalAudioSource
@@ -79,9 +78,7 @@ class KaraokeMasks(context: Context) {
         val start = index * TrackMasks.STEP_SECONDS
         if (item.durationSeconds > 0 && start >= item.durationSeconds) return Result.PastEnd
         if (runCatching { AutomixModels.path(AutomixModels.STEMS) }.isFailure) {
-            // path() has already asked for the download; this makes sure a recent failure doesn't hold it back.
             awaitingModel = true
-            AutomixModels.downloadKaraoke()
             return Result.NotYet
         }
         awaitingModel = false
@@ -120,10 +117,8 @@ class KaraokeMasks(context: Context) {
     private class Copy(val complete: Boolean, val open: () -> MediaDataSource?)
 
     private fun copyOf(uri: Uri): Copy? {
-        if (LocalAudioSource.isLocal(uri)) return Copy(complete = true) { LocalAudioSource.open(resolver, uri) }
-        val key = AudioCache.cacheKeyOf(uri)
-        val rendition = AudioCache.renditionsOf(uri).firstOrNull { it.key == key } ?: return null
-        return Copy(rendition.isComplete) { AudioCache.renditionDataSource(uri, rendition) }
+        if (!LocalAudioSource.isLocal(uri)) return null
+        return Copy(complete = true) { LocalAudioSource.open(resolver, uri) }
     }
 
     companion object {

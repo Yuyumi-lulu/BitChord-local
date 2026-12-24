@@ -1,18 +1,7 @@
 package com.music.bitchord.data.model
 
-import com.music.bitchord.data.sources.SourceTrackKeys
+/** Local-files-only player: every playable song uses the device's local like store. */
+fun Song.usesDeviceLikes(): Boolean = localUri != null
 
-/** Device, remote-file and downloaded source tracks retain the device's like store. */
-fun Song.usesDeviceLikes(): Boolean = localUri != null &&
-    (videoId.startsWith("content://") || videoId.startsWith("file://") ||
-        videoId.startsWith("webdav:") || videoId.startsWith("smb:") ||
-        SourceTrackKeys.parse(videoId) != null)
-
-/**
- * Which like store [this] song's heart reads and writes. An in-app YouTube
- * download keeps the account's rating while there is an account; signed out
- * there is none, so any song with a local copy falls back to the device's
- * own Liked playlist, as it always did.
- */
-fun Song.usesDeviceLikes(signedIn: Boolean): Boolean =
-    usesDeviceLikes() || (!signedIn && localUri != null)
+/** Local-files-only player: retained signature for compatibility with callers. */
+fun Song.usesDeviceLikes(signedIn: Boolean): Boolean = localUri != null

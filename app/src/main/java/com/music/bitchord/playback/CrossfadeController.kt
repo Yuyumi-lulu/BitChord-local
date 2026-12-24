@@ -9,7 +9,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.MixDeck
@@ -980,7 +979,7 @@ class CrossfadeController(
      * side ends as a straight cut; the user's mix settings are left as they are.
      */
     private fun mixingHeld(): Boolean =
-        ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
+        AppSettings.karaokeEnabled.value
 
     /**
      * Puts the Automix window on the seek bar for a track that is not playing.

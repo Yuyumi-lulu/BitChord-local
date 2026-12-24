@@ -43,7 +43,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
-import com.music.bitchord.data.ArtistPortraits
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
@@ -177,13 +176,6 @@ private fun ArtistRow(artist: ArtistRef, onClick: () -> Unit) {
 
 @Composable
 private fun ArtistAvatar(artist: ArtistRef, size: Dp) {
-    val browseId = artist.browseId
-    val portrait by produceState(
-        initialValue = browseId?.let(ArtistPortraits::cached),
-        browseId,
-    ) {
-        if (browseId != null && value == null) value = ArtistPortraits.load(browseId)
-    }
     Box(
         modifier = Modifier
             .size(size)
@@ -191,21 +183,11 @@ private fun ArtistAvatar(artist: ArtistRef, size: Dp) {
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        val url = portrait
-        if (url != null) {
-            AsyncImage(
-                model = url.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                imageVector = SfIcons.Artist,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            imageVector = SfIcons.Artist,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }

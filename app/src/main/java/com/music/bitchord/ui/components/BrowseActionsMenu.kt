@@ -19,8 +19,6 @@ import com.music.bitchord.R
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.UserPlaylist
-import com.music.bitchord.download.DownloadState
-import com.music.bitchord.download.Downloads
 
 /**
  * The album or playlist a long-press is acting on.
@@ -66,19 +64,6 @@ data class BrowseTarget(
      * on that page, so there they are left off the menu.
      */
     val fromCard: Boolean = true,
-    /**
-     * The id this release is recorded under in [com.music.bitchord.download.Downloads.collections],
-     * when it was downloaded whole — set so [onDelete] in the caller can offer
-     * "Delete download" alongside (or instead of) deleting the account's own
-     * copy.
-     *
-     * Left for the caller to resolve rather than derived here: a card off the
-     * Local Music screen has no browse id to derive it from at all (see
-     * `albumEntries` in `LocalMusicScreen`), while a real page's id needs
-     * `Downloads.recordIdOf` run on it first for a downloaded playlist. Both are
-     * questions about the download record, not about what this menu is.
-     */
-    val downloadId: String? = null,
 )
 
 /**
@@ -203,47 +188,6 @@ fun BrowseActionsMenu(
                 stringResource(R.string.add_to_queue),
                 onClick = onAddToQueue,
             )
-            onDownloadAll?.let { download ->
-                // Saying which of the three it is, rather than offering the same row
-                // whatever the state — this is where a release is asked for now that
-                // its page's header spends that spot on the search, and a menu that
-                // can't say "already on the device" leaves the question open. The
-                // tap is left live in every state: [Downloads.enqueue] leaves a
-                // track that is saved, queued or running alone.
-                val active by Downloads.active.collectAsStateWithLifecycle()
-                val requested by Downloads.requested.collectAsStateWithLifecycle()
-                val saved by Downloads.saved.collectAsStateWithLifecycle()
-                // Only the tracks *this release* asked for — two releases can share
-                // a track, and reading the whole queue would show this release
-                // waiting on a download some other one started. Failed entries stay
-                // in [Downloads.active] until dismissed, and a failure is not a wait.
-                val waiting = target.browseId?.let { requested[it] }.orEmpty().any { id ->
-                    when (active[id]) {
-                        is DownloadState.Queued, is DownloadState.Running -> true
-                        else -> false
-                    }
-                }
-                // The same reading [DownloadedBadge] does per row: a release counts
-                // as downloaded once every one of its tracks is in the saved set,
-                // not from any record of the release itself. Empty for a card whose
-                // page was never opened, which is not an answer either way.
-                val ids = remember(target.songs) { target.songs.mapTo(HashSet()) { it.videoId } }
-                val downloaded = !waiting && ids.isNotEmpty() && ids.all { it in saved }
-                ActionRow(
-                    icon = when {
-                        waiting -> SfIcons.Clock
-                        downloaded -> SfIcons.Downloaded
-                        else -> SfIcons.Download
-                    },
-                    label = stringResource(R.string.download_all),
-                    value = when {
-                        waiting -> stringResource(R.string.downloading)
-                        downloaded -> stringResource(R.string.downloaded)
-                        else -> null
-                    },
-                    onClick = download,
-                )
-            }
             onOpen?.let {
                 ActionRow(
                     SfIcons.Open,
@@ -283,20 +227,6 @@ fun BrowseActionsMenu(
                     )
                 } else {
                     ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist)) { confirmingDelete = true }
-                }
-            }
-            if (onDeleteDownload != null) {
-                if (confirmingDeleteDownload) {
-                    ActionRow(
-                        icon = SfIcons.Trash,
-                        label = stringResource(R.string.delete_download_confirmation, target.title),
-                        tint = MaterialTheme.colorScheme.error,
-                        onClick = onDeleteDownload,
-                    )
-                } else {
-                    ActionRow(SfIcons.Trash, stringResource(R.string.delete_download)) {
-                        confirmingDeleteDownload = true
-                    }
                 }
             }
         }

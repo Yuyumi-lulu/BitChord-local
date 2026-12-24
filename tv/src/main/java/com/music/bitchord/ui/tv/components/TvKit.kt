@@ -83,11 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
-import com.music.bitchord.data.model.MoodGenre
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.model.artworkAt
-import com.music.bitchord.ui.screens.MOOD_CARD_ASPECT
-import com.music.bitchord.ui.screens.MoodGenreSleeve
 import com.music.bitchord.ui.tv.theme.TvDimensions
 import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvType
@@ -392,7 +388,7 @@ fun TvArtwork(
     px: Int = 544,
     glyph: ImageVector = Icons.Rounded.MusicNote,
 ) {
-    val model = remember(url, px) { url.artworkAt(px) ?: url }
+    val model = url
     Box(
         modifier = modifier
             .clip(shape)
@@ -829,27 +825,6 @@ fun TvSongRow(
             Text(text = duration, style = TvType.Caption, color = secondary)
         }
     }
-}
-
-/**
- * A mood or genre card — the phone's own sleeve ([MoodGenreSleeve]: colour stripe,
- * duotone cover, title), lifted on focus.
- */
-@Composable
-fun TvMoodCard(
-    item: MoodGenre,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    MoodGenreSleeve(
-        item = item,
-        titleStyle = TvType.Body.copy(fontSize = 14.sp),
-        modifier = modifier
-            .aspectRatio(MOOD_CARD_ASPECT)
-            .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.07f)
-            .tvClick(interaction, onClick = onClick),
-    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

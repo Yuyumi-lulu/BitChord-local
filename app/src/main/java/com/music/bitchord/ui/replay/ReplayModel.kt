@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.ReplaySummary
@@ -101,7 +100,7 @@ fun rememberReplayState(active: Boolean, pageOpen: Boolean): Pair<ReplayState, (
         // a burst of lookups cancels each pending delay and only the last one
         // gets as far as a rebuild.
         // So do other devices' months, when a sync brings newer ones down.
-        merge(ArtistFacts.revision.drop(1), ListeningStats.peerRevision.drop(1)).collectLatest {
+        ListeningStats.peerRevision.drop(1).collectLatest {
             delay(SETTLE_MILLIS)
             summary = ListeningStats.summary(period)
         }

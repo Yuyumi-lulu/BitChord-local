@@ -5,10 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.music.bitchord.data.canvas.CanvasArtwork
-import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
-import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.LastPlayerScreen
@@ -23,14 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Everything the player takes from the application it is drawn in.
- *
- * The player itself — its layout, its gestures, its animations, the lyric sheet
- * and the queue — is one piece of code for the phone and the desktop alike.
- * What differs is underneath it: where settings are kept, how a looping clip is
- * decoded, what an audio output is, which party this device is in. Each
- * application answers those once, here, and installs its answer with
- * [PlayerPlatform.install] before the player is first drawn.
+ * Everything the player takes from the application it is drawn in (local-files-only).
  */
 interface PlayerHost {
     val settings: PlayerSettingsSource
@@ -52,28 +42,8 @@ interface PlayerHost {
 
     val supportsAutoMixCanvas: Boolean get() = false
 
-
-    /** A Canvas already settled for [song], without a lookup. */
-    fun cachedCanvas(song: Song): CanvasArtwork?
-
-    /** Looks a Canvas up for [song]; null is the normal answer. */
-    suspend fun canvasFor(song: Song): CanvasArtwork?
-
-    /**
-     * Where [song]'s best part starts, in ms: the stretch listeners replay most,
-     * or failing that its chorus. Null when neither is known — a guess is not
-     * worth a button.
-     */
     suspend fun bestPartMs(song: Song): Long? = null
 
-    /** The looping clip over the cover, decoded however this platform decodes video. */
-    @Composable
-    fun CanvasVideo(spec: CanvasVideoSpec, modifier: Modifier)
-
-    /**
-     * Whether this platform shows a music video's picture over the playing
-     * audio. False keeps every video surface out of the player altogether.
-     */
     val musicVideoSupported: Boolean get() = false
 
     /**
@@ -308,7 +278,6 @@ interface PlayerSettingsSource {
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
-    val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val meteredConnection: StateFlow<Boolean?>
     /** A temporary cap over both ceilings, null when none applies — the watch's, on the phone. */
     val streamCeilingOverride: StateFlow<AudioQuality?>
@@ -429,8 +398,6 @@ data class OutputFormatUi(
 data class PartyUi(
     val inParty: Boolean = false,
     val controlsLocked: Boolean = false,
-    val members: List<PartyMember> = emptyList(),
-    val you: PartyMember? = null,
     val code: String? = null,
 )
 
@@ -444,129 +411,6 @@ sealed interface LyricsRomanizationResult {
     data class Romanized(val lines: List<LyricLine>) : LyricsRomanizationResult
     data object AlreadyRomanized : LyricsRomanizationResult
     data object Unavailable : LyricsRomanizationResult
-}
-
-/** How a clip fills the bounds supplied by its caller. */
-enum class CanvasContentMode {
-    CROP,
-    FIT_PORTRAIT,
-}
-
-/** Everything [CanvasArtworkPlayer] is asked, handed to the platform's decoder as one value. */
-class CanvasVideoSpec(
-    val canvas: CanvasArtwork,
-    val isPlaying: Boolean,
-    val contentMode: CanvasContentMode,
-    val alignPortraitTop: Boolean,
-    val onAspectRatioChanged: (Float) -> Unit,
-    val portraitRevealBounds: IntSize,
-    val presentationAlpha: () -> Float,
-    val onRenderedChanged: (Boolean) -> Unit,
-    val onFrameCaptured: (ImageBitmap) -> Unit,
-    val refreshFrameEveryMs: Long?,
-    val frameCapturePx: Int,
-    val onCoverChanged: (Float) -> Unit,
-    val bottomFade: Float,
-    val bottomFadeEndPx: Float?,
-    val pausedForTransition: Boolean,
-    val resumeDelayMs: Long,
-    val startPositionMs: Long,
-    val revealInstantly: Boolean,
-    val captureStill: Boolean,
-    val onStillCaptured: (ImageBitmap?, Long) -> Unit,
-    val onResumed: () -> Unit,
-    val nowPlaying: Boolean = false,
-    val organicReveal: CanvasOrganicReveal? = null,
-)
-
-/** Audio-clock coverage, independent of the video slot's presentation alpha. */
-class CanvasOrganicReveal(
-    val generation: Long,
-    val progress: () -> Float,
-    val allowSpatialMask: Boolean,
-    val outgoingStill: CanvasStillRevealTarget? = null,
-)
-
-/** The still sleeve's full-width, top-aligned bounds in the outgoing view's pixels. */
-class CanvasStillRevealTarget(
-    val bounds: IntSize,
-    val bottomFade: Float,
-    val presentationAlpha: () -> Float,
-)
-
-/**
- * The looping video that plays over a track's cover art — see
- * [PlayerHost.CanvasVideo] for the decoder behind it on each platform.
- */
-@Composable
-fun CanvasArtworkPlayer(
-    canvas: CanvasArtwork,
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier,
-    contentMode: CanvasContentMode = CanvasContentMode.CROP,
-    alignPortraitTop: Boolean = false,
-    onAspectRatioChanged: (Float) -> Unit = {},
-    portraitRevealBounds: IntSize = IntSize.Zero,
-    presentationAlpha: () -> Float = { 1f },
-    onRenderedChanged: (Boolean) -> Unit = {},
-    onFrameCaptured: (ImageBitmap) -> Unit = {},
-    refreshFrameEveryMs: Long? = null,
-    /**
-     * 0 for no frames at all, which saves a main-thread readback on each
-     * fade-in: only a caller that takes [onFrameCaptured] asks for a size.
-     */
-    frameCapturePx: Int = 0,
-    onCoverChanged: (Float) -> Unit = {},
-    bottomFade: Float = 0f,
-    bottomFadeEndPx: Float? = null,
-    pausedForTransition: Boolean = false,
-    /** How long the clip holds still after [pausedForTransition] lifts before it plays on. */
-    resumeDelayMs: Long = 0L,
-    /** Where in the clip to start — a still's position, so its first frame is that still. */
-    startPositionMs: Long = 0L,
-    /** Shows the first frame at once rather than fading it in: there is a still under it that it matches. */
-    revealInstantly: Boolean = false,
-    /**
-     * Asks for the frame on screen, once each time this turns true, through
-     * [onStillCaptured] with the position it was taken at — null if it could
-     * not be read. Only while [pausedForTransition], so the frame holds still.
-     */
-    captureStill: Boolean = false,
-    onStillCaptured: (ImageBitmap?, Long) -> Unit = { _, _ -> },
-    /** The clip has moved on from the frame it was last captured or started at. */
-    onResumed: () -> Unit = {},
-    nowPlaying: Boolean = false,
-    /** Optional spatial reveal for a compatible incoming slot. */
-    organicReveal: CanvasOrganicReveal? = null,
-) {
-    PlayerPlatform.host.CanvasVideo(
-        CanvasVideoSpec(
-            canvas = canvas,
-            isPlaying = isPlaying,
-            contentMode = contentMode,
-            alignPortraitTop = alignPortraitTop,
-            onAspectRatioChanged = onAspectRatioChanged,
-            portraitRevealBounds = portraitRevealBounds,
-            presentationAlpha = presentationAlpha,
-            onRenderedChanged = onRenderedChanged,
-            onFrameCaptured = onFrameCaptured,
-            refreshFrameEveryMs = refreshFrameEveryMs,
-            frameCapturePx = frameCapturePx,
-            onCoverChanged = onCoverChanged,
-            bottomFade = bottomFade,
-            bottomFadeEndPx = bottomFadeEndPx,
-            pausedForTransition = pausedForTransition,
-            resumeDelayMs = resumeDelayMs,
-            startPositionMs = startPositionMs,
-            revealInstantly = revealInstantly,
-            captureStill = captureStill,
-            onStillCaptured = onStillCaptured,
-            onResumed = onResumed,
-            nowPlaying = nowPlaying,
-            organicReveal = organicReveal,
-        ),
-        modifier,
-    )
 }
 
 /** The longest edge of a frame handed to [CanvasArtworkPlayer]'s onFrameCaptured. */

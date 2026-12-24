@@ -56,7 +56,6 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvType
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +90,7 @@ fun rememberDominantCardColor(artworkUrl: String?, defaultColor: Color = Color(0
         val extracted = withContext(Dispatchers.IO) {
             runCatching {
                 val request = ImageRequest.Builder(context)
-                    .data(artworkUrl.artworkAt(120) ?: artworkUrl)
+                    .data(artworkUrl)
                     .size(24, 24)
                     .allowHardware(false)
                     .build()

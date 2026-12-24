@@ -27,10 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.BuildConfig
-import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.TvPlayerStyle
 import com.music.bitchord.data.settings.TvSettings
-import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.tv.TvAppMark
 import com.music.bitchord.ui.tv.audio.TvSpatialAudioEngine
 import com.music.bitchord.ui.tv.components.TvChromePinned
@@ -38,20 +37,15 @@ import com.music.bitchord.ui.tv.components.TvListHeader
 import com.music.bitchord.ui.tv.components.TvListRow
 import com.music.bitchord.ui.tv.dialogs.TvAboutDialog
 import com.music.bitchord.ui.tv.dialogs.TvEqualizerDialog
-import com.music.bitchord.ui.tv.dialogs.TvLyricsSourcesDialog
 import com.music.bitchord.ui.tv.dialogs.TvRefreshRateDialog
-import com.music.bitchord.ui.tv.dialogs.TvScrobbleDialog
-import com.music.bitchord.data.settings.TvPlayerStyle
 import com.music.bitchord.ui.tv.dialogs.TvThemeDialog
-import com.music.bitchord.ui.tv.dialogs.TvUpdateDialog
 import com.music.bitchord.ui.tv.display.TvRefreshRateController
 import com.music.bitchord.ui.tv.personalization.AppThemeOption
 import com.music.bitchord.ui.tv.theme.TvDimensions
 import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvType
 
-// Discord Rich Presence is hidden on TV for now; TvDiscordDialog is kept for when it returns.
-private enum class SettingsSheet { Theme, RefreshRate, Equalizer, Scrobbling, LyricsSources, Update, About }
+private enum class SettingsSheet { Theme, RefreshRate, Equalizer, About }
 
 private const val DefaultBlurb = "Playback, sound and display preferences for BitChord on this TV."
 
@@ -62,28 +56,19 @@ private const val DefaultBlurb = "Playback, sound and display preferences for Bi
  */
 @Composable
 fun TvSettingsScreen(
-    viewModel: MainViewModel,
-    onOpenAccount: () -> Unit,
     onRunSetupAgain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TvChromePinned()
-    val signedIn by viewModel.signedIn.collectAsState()
-    val account by viewModel.account.collectAsState()
 
     val automix by AppSettings.smartFadeEnabled.collectAsState()
-    val automixModels by com.music.bitchord.playback.smart.AutomixModels.state.collectAsState()
     val crossfade by AppSettings.crossfadeSeconds.collectAsState()
-    val autoplay by AppSettings.autoplay.collectAsState()
     val skipSilence by AppSettings.skipSilence.collectAsState()
     val eqEnabled by AppSettings.equalizerEnabled.collectAsState()
     val spatial by TvSettings.spatialAudioEnabled.collectAsState()
     val loudness by AppSettings.loudnessNormalization.collectAsState()
     val usbDac by AppSettings.preferUsbDac.collectAsState()
     val syncedLyrics by AppSettings.syncedLyrics.collectAsState()
-    val lyricsSources by AppSettings.lyricsSources.collectAsState()
-    val canvas by AppSettings.animatedCanvas.collectAsState()
-    val lyricsCanvas by TvSettings.tvLyricsCanvasEnabled.collectAsState()
     val nerdStats by AppSettings.showNerdStats.collectAsState()
     val themeId by TvSettings.tvTheme.collectAsState()
     val playerStyle by TvSettings.tvPlayerStyle.collectAsState()
@@ -94,7 +79,6 @@ fun TvSettingsScreen(
 
     var blurb by remember { mutableStateOf(DefaultBlurb) }
     var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
-    val update by AppUpdateChecker.available.collectAsState()
 
     Row(
         modifier = modifier
@@ -133,28 +117,11 @@ fun TvSettingsScreen(
             contentPadding = PaddingValues(end = TvDimensions.SafeMarginHorizontal, bottom = 38.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            item { TvListHeader("Account") }
-            item {
-                TvListRow(
-                    title = "YouTube Music",
-                    value = if (signedIn) account?.name ?: "Signed In" else "Sign In",
-                    onFocused = { blurb = "Your library, playlists and recommendations come from this account." },
-                    onClick = onOpenAccount,
-                )
-            }
-
             item { TvListHeader("Playback") }
             item {
                 TvListRow(
                     title = "Automix",
-                    // Its models are fetched on first use; until then songs crossfade normally.
-                    value = when (val models = automixModels) {
-                        is com.music.bitchord.playback.smart.AutomixModels.State.Downloading ->
-                            if (automix) "Downloading ${(models.fraction * 100).toInt()}%" else onOff(false)
-                        com.music.bitchord.playback.smart.AutomixModels.State.Failed ->
-                            if (automix) "Download failed" else onOff(false)
-                        else -> onOff(automix)
-                    },
+                    value = onOff(automix),
                     onFocused = { blurb = "Blends one song into the next, matched to their tempo." },
                     onClick = { AppSettings.setSmartFadeEnabled(!automix) },
                 )
@@ -174,14 +141,6 @@ fun TvSettingsScreen(
                             },
                         )
                     },
-                )
-            }
-            item {
-                TvListRow(
-                    title = "Autoplay",
-                    value = onOff(autoplay),
-                    onFocused = { blurb = "When the queue ends, keeps playing music similar to what you were listening to." },
-                    onClick = { AppSettings.setAutoplay(!autoplay) },
                 )
             }
             item {
@@ -235,32 +194,8 @@ fun TvSettingsScreen(
                 TvListRow(
                     title = "Synced Lyrics",
                     value = onOff(syncedLyrics),
-                    onFocused = { blurb = "Lyrics that follow along with the song, line by line." },
+                    onFocused = { blurb = "Displays embedded or sidecar .lrc lyrics alongside the playing song." },
                     onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
-                )
-            }
-            item {
-                TvListRow(
-                    title = "Lyrics Sources",
-                    value = "${lyricsSources.size} On",
-                    onFocused = { blurb = "Choose which lyric databases to ask, and in what order." },
-                    onClick = { sheet = SettingsSheet.LyricsSources },
-                )
-            }
-            item {
-                TvListRow(
-                    title = "Motion Artwork",
-                    value = onOff(canvas),
-                    onFocused = { blurb = "Plays a song's looping video artwork behind the player, when it has one." },
-                    onClick = { AppSettings.setAnimatedCanvas(!canvas) },
-                )
-            }
-            item {
-                TvListRow(
-                    title = "Motion Artwork in Lyrics",
-                    value = onOff(lyricsCanvas),
-                    onFocused = { blurb = "Keeps the video artwork playing behind full-screen lyrics." },
-                    onClick = { TvSettings.setTvLyricsCanvasEnabled(!lyricsCanvas) },
                 )
             }
             item {
@@ -329,26 +264,7 @@ fun TvSettingsScreen(
                 )
             }
 
-            item { TvListHeader("Connections") }
-            item {
-                TvListRow(
-                    title = "Scrobbling",
-                    onFocused = { blurb = "Last.fm and ListenBrainz." },
-                    onClick = { sheet = SettingsSheet.Scrobbling },
-                )
-            }
-
             item { TvListHeader("General") }
-            if (update != null) {
-                item {
-                    TvListRow(
-                        title = "Software Update",
-                        value = "${update?.version.orEmpty()} Available",
-                        onFocused = { blurb = "Download and install the new version of BitChord for TV." },
-                        onClick = { sheet = SettingsSheet.Update },
-                    )
-                }
-            }
             item {
                 TvListRow(
                     title = "Set Up Again",
@@ -371,9 +287,6 @@ fun TvSettingsScreen(
         SettingsSheet.Theme -> TvThemeDialog(onDismiss = { sheet = null })
         SettingsSheet.RefreshRate -> TvRefreshRateDialog(onDismiss = { sheet = null })
         SettingsSheet.Equalizer -> TvEqualizerDialog(onDismiss = { sheet = null })
-        SettingsSheet.Scrobbling -> TvScrobbleDialog(onDismiss = { sheet = null })
-        SettingsSheet.LyricsSources -> TvLyricsSourcesDialog(onDismiss = { sheet = null })
-        SettingsSheet.Update -> update?.let { TvUpdateDialog(update = it, onDismiss = { sheet = null }) }
         SettingsSheet.About -> TvAboutDialog(onDismiss = { sheet = null })
         null -> Unit
     }

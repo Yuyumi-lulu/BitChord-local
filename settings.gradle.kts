@@ -14,7 +14,7 @@ dependencyResolutionManagement {
         // See pluginManagement above.
         if (System.getenv("CI") != null) maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
-        // NewPipeExtractor is published via JitPack.
+        // Jetpack_SF_Symbols is published via JitPack.
         maven("https://jitpack.io")
     }
 }

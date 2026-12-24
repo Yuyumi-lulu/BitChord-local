@@ -354,30 +354,6 @@ private fun autoMixIncomingMask(eased: () -> Float, generation: Long, polish: Bo
     else Modifier.graphicsLayer { alpha = eased() }
 }
 
-/** The sleeve measures and clips both pictures, then feathers the composite once. */
-@Composable
-internal fun AutoMixGestureCover(
-    art: PlayerArtwork,
-    frames: AutoMixCoverFrames?,
-    pair: AutoMixCanvasTracks,
-    outgoing: () -> ImageBitmap?,
-) {
-    val matching = frames?.takeIf { it.generation == pair.generation }
-    Box(Modifier.fillMaxSize()) {
-        AutoMixPlayerCover(art, matching?.let { AutoMixCoverFrames(it.base) }, Modifier.fillMaxSize())
-        outgoing()?.let {
-            Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        val incoming = pair.gestureIncoming?.takeIf { pair.liveIncoming && !pair.sharesClip }?.image
-        if (incoming != null) {
-            val mask = autoMixIncomingMask(pair::reveal, pair.generation, polish = true, blur = true)
-            Image(incoming, contentDescription = null, modifier = Modifier.fillMaxSize().then(mask), contentScale = ContentScale.Crop)
-        } else if (!pair.sharesClip) {
-            matching?.incoming?.let { AutoMixIncomingStill(it, pair::reveal, pair.generation) }
-        }
-    }
-}
-
 @Composable
 internal fun DecodedCover(result: DecodedAutoMixCover, modifier: Modifier) {
     val context = LocalPlatformContext.current

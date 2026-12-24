@@ -46,17 +46,12 @@ import androidx.media3.common.C
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import com.google.android.gms.wearable.ChannelClient
-import com.music.bitchord.data.settings.AudioQuality
-import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.AudioRouting
-import com.music.bitchord.playback.DirectSourceGate
 import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.playback.toSong
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import com.music.bitchord.playback.cast.CastSink
-import com.music.bitchord.playback.cast.RemoteSpeaker
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -302,12 +297,12 @@ object WearBridge {
         private set
 
     /** Built by the playback service; [WatchSpeaker] is the receiver it reports while active. */
-    fun createSpeaker(
+    internal fun createSpeaker(
         context: Context,
         scope: CoroutineScope,
         localPlayer: () -> ExoPlayer?,
         onChanged: () -> Unit,
-    ): RemoteSpeaker = WatchSpeaker(context.applicationContext, localPlayer, onChanged).also { speaker = it }
+    ): WatchSpeaker = WatchSpeaker(context.applicationContext, localPlayer, onChanged).also { speaker = it }
 
     /** The service is going: the watch stops and the speaker with it. */
     fun releaseSpeaker() {
@@ -399,33 +394,18 @@ object WearBridge {
                     }
                     streams
                 }
-                val opened = factory?.let { f ->
+                val parsed = Uri.parse(uri)
+                val isLocal = parsed.scheme == "content" || parsed.scheme == "file"
+                val opened = if (!isLocal) null else factory?.let { f ->
                     val ds = f.createDataSource().also { source = it }
                     runCatching {
-                        // The watch reads what *it* is playing, which the
-                        // phone's paused player knows nothing about; holding it
-                        // for the phone's read-ahead window would stall it.
-                        DirectSourceGate.ungated { ds.open(
+                        ds.open(
                             DataSpec.Builder()
-                                .setUri(
-                                    // An addon track's cache entry is named by
-                                    // the track alone, whatever quality filled
-                                    // it, so the watch's read gets its own —
-                                    // never the lossless file the phone cached.
-                                    // A YouTube-matched track needs nothing: the
-                                    // capped ceiling already keys it apart. And
-                                    // only those: the tag is in the address, so
-                                    // it also misses the resolver's own cache.
-                                    Uri.parse(uri).let { parsed ->
-                                        if (parsed.scheme != "bitchord" || parsed.authority != "source") parsed else parsed.buildUpon()
-                                            .appendQueryParameter(AudioCache.WATCH_READ_PARAM, "1")
-                                            .build()
-                                    },
-                                )
+                                .setUri(parsed)
                                 .setPosition(position)
                                 .setLength(if (length < 0) C.LENGTH_UNSET.toLong() else length)
                                 .build(),
-                        ) }
+                        )
                     }.onFailure { Log.w(TAG, "stream open failed: ${it.message}") }.getOrNull()
                 }
                 val ds = source
@@ -810,11 +790,9 @@ internal class WatchSpeaker(
     private val app: Context,
     private val localPlayer: () -> ExoPlayer?,
     private val onChanged: () -> Unit,
-) : RemoteSpeaker {
+) {
 
-    override var sink: CastSink? = null
-
-    override var active = false
+    var active = false
         private set
 
     private class Status(
@@ -843,10 +821,10 @@ internal class WatchSpeaker(
     /** What the watch holds, the playing track first. */
     private var onWatch: List<String> = emptyList()
 
-    override val playWhenReady: Boolean get() = wantsPlay
-    override val isPlaying: Boolean get() = active && !loading && status?.isPlaying == true
+    val playWhenReady: Boolean get() = wantsPlay
+    val isPlaying: Boolean get() = active && !loading && status?.isPlaying == true
 
-    override val playbackState: Int
+    val playbackState: Int
         get() = when {
             loading -> Player.STATE_BUFFERING
             finished -> Player.STATE_ENDED
@@ -854,7 +832,7 @@ internal class WatchSpeaker(
             else -> Player.STATE_READY
         }
 
-    override val positionMs: Long
+    val positionMs: Long
         get() {
             val s = status
             if (s == null || loading || SystemClock.elapsedRealtime() - requestedAt < SEEK_GRACE_MS) return requestedPositionMs
@@ -863,9 +841,9 @@ internal class WatchSpeaker(
             return (s.positionMs + ran).let { if (s.durationMs > 0) it.coerceAtMost(s.durationMs) else it }
         }
 
-    override val durationMs: Long get() = status?.durationMs?.takeIf { it > 0 } ?: C.TIME_UNSET
+    val durationMs: Long get() = status?.durationMs?.takeIf { it > 0 } ?: C.TIME_UNSET
 
-    override val deviceVolume: Int
+    val deviceVolume: Int
         get() = status?.takeIf { it.volumeMax > 0 }?.let { it.volume * 100 / it.volumeMax } ?: 0
 
     /** The watch's own volume, for the watch app's readout: (level, max). */
@@ -879,22 +857,11 @@ internal class WatchSpeaker(
         if (player.mediaItemCount == 0) return
         active = true
         WearBridge.setWatchSession(true)
-        // The link to the watch carries ~1 Mbit/s at best: lossless, at
-        // 0.9–1.5, can never get ahead of playback (measured: a 48 kHz FLAC
-        // took 14 s to start and stalled again 2 s in). Medium is YouTube's
-        // Opus alone — High still admits addons that hand back FLAC — and it
-        // also moves the cache key off the lossless copy the phone holds.
-        AppSettings.streamCeilingOverride.value = AudioQuality.MEDIUM
         val wasPlaying = player.playWhenReady && player.playbackState != Player.STATE_ENDED
         val position = player.currentPosition.coerceAtLeast(0L)
-        // The phone goes quiet first, so the two are never both audible —
-        // and idle, not just paused: a paused player keeps buffering whatever
-        // track it is moved to, and every move the watch makes moves it, so it
-        // would be fetching each song alongside the watch's own stream.
         player.pause()
         player.stop()
         load(player.currentMediaItem, position, play = wasPlaying)
-        sink?.onRemoteRouteChanged()
         changed()
     }
 
@@ -912,7 +879,6 @@ internal class WatchSpeaker(
         send(P.SPEAKER_STOP)
         active = false
         WearBridge.setWatchSession(false)
-        AppSettings.streamCeilingOverride.value = null
         status = null
         loading = false
         finished = false
@@ -924,13 +890,12 @@ internal class WatchSpeaker(
             if (resumeHere && wasPlaying) player.play()
         }
         wantsPlay = false
-        sink?.onRemoteRouteChanged()
         changed()
     }
 
     // ---- transport ------------------------------------------------------------
 
-    override fun play() {
+    fun play() {
         if (!active) return
         wantsPlay = true
         if (finished) {
@@ -942,14 +907,14 @@ internal class WatchSpeaker(
         changed()
     }
 
-    override fun pause() {
+    fun pause() {
         if (!active) return
         wantsPlay = false
         send(P.SPEAKER_PAUSE)
         changed()
     }
 
-    override fun seekTo(positionMs: Long) {
+    fun seekTo(positionMs: Long) {
         if (!active) return
         requestedPositionMs = positionMs.coerceAtLeast(0L)
         requestedAt = SystemClock.elapsedRealtime()
@@ -957,12 +922,12 @@ internal class WatchSpeaker(
         changed()
     }
 
-    override fun setVolume(fraction: Float) {
+    fun setVolume(fraction: Float) {
         val max = status?.volumeMax ?: return
         send(P.SPEAKER_VOLUME, "=" + (fraction.coerceIn(0f, 1f) * max).roundToInt())
     }
 
-    override fun restoreQueueCurrent(item: MediaItem?, positionMs: Long, playWhenReady: Boolean): Boolean {
+    fun restoreQueueCurrent(item: MediaItem?, positionMs: Long, playWhenReady: Boolean): Boolean {
         if (!active) return false
         val player = localPlayer() ?: return false
         queueRestoreCurrent = item
@@ -995,7 +960,7 @@ internal class WatchSpeaker(
 
     // ---- the phone's player moved ---------------------------------------------
 
-    override fun onLocalTransition(item: MediaItem?, reason: Int) {
+    fun onLocalTransition(item: MediaItem?, reason: Int) {
         queueRestoreExpectedMediaId = null
         queueRestoreCurrent = null
         if (!active || item == null) return
@@ -1016,15 +981,15 @@ internal class WatchSpeaker(
         }
     }
 
-    override fun onLocalQueueChanged() {
+    fun onLocalQueueChanged() {
         if (active) sendAhead()
     }
 
-    override fun onLocalRepeatChanged(repeatMode: Int) {
+    fun onLocalRepeatChanged(repeatMode: Int) {
         if (active) send(P.SPEAKER_REPEAT, repeatMode.toString())
     }
 
-    override fun onLocalStartedPlaying(player: Player) {
+    fun onLocalStartedPlaying(player: Player) {
         if (!active) return
         player.pause()
         play()
@@ -1051,7 +1016,6 @@ internal class WatchSpeaker(
                 if (s.mediaId.isNotEmpty()) return
                 queueRestoreExpectedMediaId = null
                 status = s
-                sink?.onRemotePlaybackChanged()
                 changed()
                 return
             }
@@ -1062,7 +1026,6 @@ internal class WatchSpeaker(
             ) return
             queueRestoreExpectedMediaId = null
         }
-        val volumeChanged = status?.let { it.volume != s.volume } ?: true
         status = s
         requestedAt = 0L
         if (s.mediaId == onWatch.firstOrNull() || s.mediaId in onWatch) loading = false
@@ -1076,8 +1039,6 @@ internal class WatchSpeaker(
             indexOf(player, s.mediaId)?.let { player.seekTo(it, 0L) }
         }
         if (!loading && s.state == Player.STATE_ENDED) onWatchFinished()
-        sink?.onRemotePlaybackChanged()
-        if (volumeChanged) sink?.onRemoteVolumeChanged()
         changed()
     }
 

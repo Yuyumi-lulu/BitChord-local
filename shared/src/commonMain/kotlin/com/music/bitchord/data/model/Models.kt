@@ -312,85 +312,8 @@ fun String?.durationMillis(): Long {
     return (seconds * 1_000).coerceAtLeast(0L)
 }
 
-/** As [Song.artworkAt], for artwork that isn't a track's. */
-fun String?.artworkAt(px: Int): String? {
-    if (this == null) return null
-    val sized = this.replace(SIZE_HINT, "w$px-h$px")
-    return when {
-        isGoogleImageHost(this) -> sized.replace(PARAM_SIZE_HINT, "=s$px")
-        isYouTubeThumbnailHost(this) -> upgradeYouTubeThumbnail(sized, px)
-        else -> sized
-    }
-}
-
-private fun isGoogleImageHost(url: String): Boolean {
-    val host = url.substringAfter("://", "")
-        .ifEmpty { url.substringAfter("//", "") }
-        .substringBefore('/')
-        .substringBefore(':')
-        .substringBefore('?')
-        .lowercase()
-    return host == "ggpht.com" || host.endsWith(".ggpht.com") ||
-        host == "googleusercontent.com" || host.endsWith(".googleusercontent.com")
-}
-
-internal fun isYouTubeThumbnailHost(url: String): Boolean {
-    val host = url.substringAfter("://", "")
-        .ifEmpty { url.substringAfter("//", "") }
-        .substringBefore('/')
-        .substringBefore(':')
-        .substringBefore('?')
-        .lowercase()
-    return host == "i.ytimg.com" || host.endsWith(".ytimg.com") ||
-        host == "img.youtube.com" || host.endsWith(".youtube.com")
-}
-
-/** YouTube's thumbnail renditions, smallest to largest. Every video has `hqdefault`. */
-private val YT_THUMB_NAME_REGEX = Regex("/(default|mqdefault|hqdefault|sddefault|hq720|maxresdefault)\\.([a-zA-Z0-9]+)")
-
-/** The renditions an old or low-resolution upload doesn't have: each answers 404 for it. */
-private val YT_UPGRADED_RENDITIONS = setOf("sddefault", "hq720", "maxresdefault")
-
-internal fun upgradeYouTubeThumbnail(url: String, px: Int): String {
-    val match = YT_THUMB_NAME_REGEX.find(url) ?: return url
-    val current = match.groupValues[1]
-    val target = when {
-        px >= 480 -> "maxresdefault"
-        px >= 240 -> "sddefault"
-        // A row keeps the small copy it came with, but an upgraded URL — one
-        // read back off the lock screen's artwork, say — comes back down to
-        // the one every video has, rather than a list row loading a 1280px
-        // cover, or nothing, where the video has no such size.
-        current in YT_UPGRADED_RENDITIONS -> "hqdefault"
-        else -> return url
-    }
-    return if (target == current) url else withRendition(url, match, target)
-}
-
-/**
- * The copy every YouTube video has, for a thumbnail [artworkAt] asked a larger
- * rendition of; null when [url] is no such thumbnail. Old and low-resolution
- * uploads have no `sddefault` or `maxresdefault` (YouTube answers 404), so
- * whatever loads one of those needs this to fall back on — and a loader that
- * can't fall back should be handed this instead.
- */
-fun youTubeThumbnailFallback(url: String): String? {
-    if (!isYouTubeThumbnailHost(url)) return null
-    val match = YT_THUMB_NAME_REGEX.find(url) ?: return null
-    if (match.groupValues[1] !in YT_UPGRADED_RENDITIONS) return null
-    return withRendition(url, match, "hqdefault")
-}
-
-/**
- * [url] naming [rendition] instead. The query (`sqp=…&rs=…`) is dropped: it
- * signs the rendition it came with, and the bare path serves any of them.
- */
-private fun withRendition(url: String, match: MatchResult, rendition: String): String =
-    (url.substring(0, match.range.first) + "/$rendition.${match.groupValues[2]}" + url.substring(match.range.last + 1))
-        .substringBefore('?')
-
-private val SIZE_HINT = Regex("""w\d+-h\d+""")
-private val PARAM_SIZE_HINT = Regex("""=s\d+""")
+/** Local-files-only player: artwork URIs are returned unchanged. */
+fun String?.artworkAt(px: Int): String? = this
 
 /**
  * Artwork for a list row — 52dp at most, so about 140px on a 3x screen.
@@ -670,24 +593,14 @@ data class DetailPage(
     val continuation: String? = null,
     /** Albums / singles carousels, populated for artist pages. */
     val sections: List<HomeShelf> = emptyList(),
-    /**
-     * Tracks YouTube offers to round out a playlist but that were never
-     * added — see [com.music.bitchord.data.innertube.InnertubeParser.parsePlaylistShelf].
-     * Shown as their own section with a button to actually add them, rather
-     * than folded into [songs] where they'd read as the user's own picks.
-     */
+    /** Optional suggestions section (empty for local pages). */
     val suggestedSongs: List<Song> = emptyList(),
     /**
      * Whether this release can be saved to the library and whether it already
-     * is — null when the page doesn't offer it at all. Only ever set for an
-     * album or playlist fetched with a session; see [LibraryState].
+     * is — null for local pages.
      */
     val library: LibraryState? = null,
-    /**
-     * The editorial blurb YouTube Music writes for a release or an artist —
-     * absent for most playlists, which is also why the "About" section only
-     * ever shows for an album or an artist page.
-     */
+    /** Optional description text for a release or artist page. */
     val description: String? = null,
     /** "1.2M subscribers" off an artist page's header — see [ArtistPage.subscriberCountText]. */
     val subscriberCountText: String? = null,
@@ -747,10 +660,6 @@ data class ArtistPage(
     val monthlyListenerCount: String? = null,
     /** The header's subscribe button, when the page carries one. */
     val subscription: SubscriptionState? = null,
-    /** The header's Mix button: the artist's radio, them and the artists around them. */
-    val radio: WatchTarget? = null,
-    /** The header's Shuffle button: the artist's own catalogue, shuffled. */
-    val shuffle: WatchTarget? = null,
 )
 
 /**

@@ -10,11 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.lyrics.LyricLine
-import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.*
-import com.music.bitchord.ui.LyricsProviderState
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -26,28 +24,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 
-// The player's lyrics and queue, standing on their own outside it: what a
-// window shows in a column beside the page, the way Apple Music's sidebar
-// does, while the player itself stays closed. The same pieces the landscape
-// player lays out in its right-hand pane, so a line lights, a row drags and a
-// translation arrives exactly as they do in there.
-
-/**
- * The lyric sheet with its provider line and its romanization and translation
- * toggles — the landscape player's lyrics pane, without the player around it.
- *
- * [position] is read only by the panel itself, for the same reason the player
- * passes it down as an object: a tick recomposes the lines, not this.
- */
 @Composable
 fun LyricsSidePanel(
     song: Song,
     isPlaying: Boolean,
     position: PlaybackPosition,
     lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
-    lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
-    onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,15 +47,12 @@ fun LyricsSidePanel(
     val lyricsTranslation = rememberLyricsTranslation(
         trackId = song.videoId,
         lyrics = lyrics,
-        lyricsSource = lyricsSource,
         lyricsUnavailable = lyricsUnavailable,
         loadingText = lyricsLoadingText,
         haptics = haptics,
     )
     val karaokeFeature by PlayerSettings.karaokeFeature.collectAsStateWithLifecycle()
-    // The provider drawer frosts this column, not the page beside it.
     val haze = remember { HazeState() }
-    var showLyricsProviders by remember { mutableStateOf(false) }
 
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -85,7 +64,7 @@ fun LyricsSidePanel(
                     lyricsLoadingText
                 },
                 status = lyricsTranslation.status,
-                onStatusClick = { showLyricsProviders = true },
+                onStatusClick = {},
                 romanizationToggle = {
                     LyricsToggles(lyricsTranslation, lyrics, karaokeFeature, left = true)
                 },
@@ -98,9 +77,6 @@ fun LyricsSidePanel(
                     reduceMotion = lyricsTranslation.reduceMotion,
                     modifier = panelModifier,
                 ) { particleProgress ->
-                    // Controls always open, as in the landscape player: there
-                    // is no transport hidden behind these lines for a tap to
-                    // bring back.
                     LyricsPanel(
                         lines = lyrics.orEmpty(),
                         subLines = lyricsTranslation.subLines,
@@ -118,15 +94,6 @@ fun LyricsSidePanel(
                     )
                 }
             }
-        }
-        if (showLyricsProviders) {
-            LyricsProviderSheet(
-                hazeState = haze,
-                currentSource = lyricsSource,
-                states = lyricsProviderStates,
-                onSelect = onSelectLyricsProvider,
-                onDismiss = { showLyricsProviders = false },
-            )
         }
     }
 }

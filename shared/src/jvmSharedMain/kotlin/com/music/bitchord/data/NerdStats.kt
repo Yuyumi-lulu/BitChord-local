@@ -1,6 +1,5 @@
 package com.music.bitchord.data
 
-import com.music.bitchord.data.sources.SourceTrackKeys
 import com.music.bitchord.data.sources.StreamFormat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -342,11 +341,7 @@ object NerdStats {
 
     fun exactSourceFor(mediaId: String?): String? = mediaId?.let { sources[it] }
 
-    fun sourceFor(mediaId: String?): String? {
-        val key = mediaId ?: return null
-        return sources[key]
-            ?: SourceTrackKeys.parse(key)?.second?.let { sources[it] }
-    }
+    fun sourceFor(mediaId: String?): String? = mediaId?.let { sources[it] }
 
     fun pickedBitrateKbps(videoId: String?): Int? = videoId?.let { picked[it] }
 
@@ -405,11 +400,7 @@ object NerdStats {
      *   one wraps the source's id — unwrapped here so callers don't each have
      *   to know the key format.
      */
-    fun declaredFormat(mediaId: String?): StreamFormat? {
-        val key = mediaId ?: return null
-        return declared[key]
-            ?: SourceTrackKeys.parse(key)?.second?.let { declared[it] }
-    }
+    fun declaredFormat(mediaId: String?): StreamFormat? = mediaId?.let { declared[it] }
 
     /**
      * [mediaId] has become the playing track.

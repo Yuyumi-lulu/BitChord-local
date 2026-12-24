@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.tv.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.media3.session.MediaController
+import com.music.bitchord.data.LocalGroup
+import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.model.BrowseType
-import com.music.bitchord.data.model.HomeShelf
+import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.playback.PlayerState
@@ -47,21 +51,23 @@ import com.music.bitchord.ui.tv.components.TvLockup
 import com.music.bitchord.ui.tv.components.TvSongRow
 import com.music.bitchord.ui.tv.dialogs.TvSongMenu
 import com.music.bitchord.ui.tv.theme.TvDimensions
-import com.music.bitchord.ui.tv.theme.TvGlass
 import kotlinx.coroutines.launch
 
-/** One entry in Library's sidebar. [key] survives the library reloading under it. */
-private sealed class LibraryCategory(val key: String, val title: String) {
-    data object RecentlyPlayed : LibraryCategory("recent", "Recently Played")
-    data object Liked : LibraryCategory("liked", "Liked Songs")
-    data object Songs : LibraryCategory("songs", "Songs")
-    class Collection(val shelf: HomeShelf) : LibraryCategory("shelf:${shelf.title}", shelf.title)
+/** One entry in the local Library sidebar. */
+private enum class LibraryCategory(val key: String, val title: String) {
+    Songs("songs", "Songs"),
+    Albums("albums", "Albums"),
+    Artists("artists", "Artists"),
+    Folders("folders", "Folders"),
+    Playlists("playlists", "Playlists"),
+    Liked("liked", "Liked Songs"),
+    RecentlyPlayed("recent", "Recently Played"),
 }
 
 /**
- * Library, as Apple Music lays it out on tvOS: categories down the left, the
- * focused one's contents on the right. The sidebar follows focus, so moving
- * down it previews each category; Downloaded and On This Device open pages.
+ * Local Library on TV: categories down the left (Songs, Albums, Artists,
+ * Folders, Playlists, Liked Songs, Recently Played) and the focused one's
+ * contents on the right.
  */
 @Composable
 fun TvLibraryScreen(
@@ -70,32 +76,48 @@ fun TvLibraryScreen(
     playerState: PlayerState,
     onNavigateToDetail: (browseId: String, title: String, subtitle: String, thumbnailUrl: String?, type: BrowseType) -> Unit,
     onNavigateToNowPlaying: () -> Unit,
-    onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TvChromePinned()
-    val signedIn by viewModel.signedIn.collectAsState()
-    val libraryState by viewModel.library.collectAsState()
-    val library = (libraryState as? UiState.Success)?.data
+    val localSongs by viewModel.localSongs.collectAsState()
+    val loading by viewModel.localSongsLoading.collectAsState()
+    val likeStatuses by viewModel.likeStatuses.collectAsState()
+    val playlists by viewModel.localPlaylistsGroups.collectAsState()
     val scope = rememberCoroutineScope()
     var menuSong by remember { mutableStateOf<Song?>(null) }
 
-    val categories = remember(library, signedIn) {
-        buildList {
-            add(LibraryCategory.RecentlyPlayed)
-            if (signedIn && library != null) {
-                if (library.likedSongs.isNotEmpty()) add(LibraryCategory.Liked)
-                if (library.librarySongs.isNotEmpty()) add(LibraryCategory.Songs)
-                library.shelves.filter { it.items.isNotEmpty() }.forEach { add(LibraryCategory.Collection(it)) }
-            }
-        }
+    var hasPermission by remember { mutableStateOf(viewModel.hasStoragePermission()) }
+    val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+    } else {
+        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
-    var selectedKey by rememberSaveable { mutableStateOf(LibraryCategory.RecentlyPlayed.key) }
-    val selected = categories.firstOrNull { it.key == selectedKey } ?: categories.first()
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        hasPermission = viewModel.hasStoragePermission()
+        if (hasPermission) viewModel.reloadLocalSongs()
+    }
+
+    LaunchedEffect(hasPermission) {
+        if (hasPermission && localSongs.isEmpty()) viewModel.reloadLocalSongs()
+    }
+
+    val albums = remember(localSongs) { LocalGroups.albumsOf("local:all", localSongs) }
+    val artists = remember(localSongs) { LocalGroups.artistsOf("local:all", localSongs) }
+    val folders = remember(localSongs) { LocalGroups.foldersOf("local:all", localSongs) }
+    val likedSongs = remember(localSongs, likeStatuses) {
+        localSongs.filter { likeStatuses[it.localUri ?: it.videoId] == LikeStatus.LIKE }
+    }
+
+    var selectedKey by rememberSaveable { mutableStateOf(LibraryCategory.Songs.key) }
+    val selected = LibraryCategory.entries.firstOrNull { it.key == selectedKey } ?: LibraryCategory.Songs
 
     val play: (List<Song>, Int) -> Unit = { songs, index ->
         scope.launch { mediaController?.playSongs(songs, index) }
         onNavigateToNowPlaying()
+    }
+    val openGroup: (LocalGroup, BrowseType) -> Unit = { group, type ->
+        viewModel.openLocalGroup(group)
+        onNavigateToDetail(group.browseId, group.title, group.subtitle, group.thumbnailUrl, type)
     }
 
     Row(
@@ -110,38 +132,13 @@ fun TvLibraryScreen(
             contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal - 10.dp, end = 6.dp, bottom = 32.dp, top = 5.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            items(categories, key = { it.key }) { category ->
+            items(LibraryCategory.entries, key = { it.key }) { category ->
                 TvListRow(
                     title = category.title,
-                    resting = if (category.key == selected.key) Color.White.copy(alpha = 0.12f) else Color.Transparent,
+                    resting = if (category == selected) Color.White.copy(alpha = 0.12f) else Color.Transparent,
                     onFocused = { selectedKey = category.key },
                     onClick = { selectedKey = category.key },
                 )
-            }
-            item(key = "downloads") {
-                TvListRow(
-                    title = "Downloaded",
-                    resting = Color.Transparent,
-                    trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:downloads", "Downloaded", "", null, BrowseType.PLAYLIST) },
-                )
-            }
-            item(key = "device") {
-                TvListRow(
-                    title = "On This Device",
-                    resting = Color.Transparent,
-                    trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:all", "On This Device", "", null, BrowseType.PLAYLIST) },
-                )
-            }
-            if (!signedIn) {
-                item(key = "signin") {
-                    TvListRow(
-                        title = "Sign In…",
-                        resting = Color.Transparent,
-                        onClick = onOpenAccount,
-                    )
-                }
             }
         }
 
@@ -150,39 +147,63 @@ fun TvLibraryScreen(
                 .weight(1f)
                 .fillMaxHeight(),
         ) {
-            when (selected) {
-                LibraryCategory.RecentlyPlayed -> TvRecentlyPlayed(
-                    viewModel = viewModel,
-                    playingId = playerState.song?.videoId,
-                    isPlaying = playerState.isPlaying,
-                    onPlay = play,
-                    onSongMenu = { menuSong = it },
-                )
-                LibraryCategory.Liked -> TvLibrarySongs(
-                    songs = library?.likedSongs.orEmpty(),
-                    playingId = playerState.song?.videoId,
-                    isPlaying = playerState.isPlaying,
-                    onPlay = play,
-                    onSongMenu = { menuSong = it },
-                )
-                LibraryCategory.Songs -> TvLibrarySongs(
-                    songs = library?.librarySongs.orEmpty(),
-                    playingId = playerState.song?.videoId,
-                    isPlaying = playerState.isPlaying,
-                    onPlay = play,
-                    onSongMenu = { menuSong = it },
-                )
-                is LibraryCategory.Collection -> TvLibraryGrid(
-                    shelf = selected.shelf,
-                    onPlaySong = { play(listOf(it), 0) },
-                    onNavigateToDetail = onNavigateToDetail,
-                )
-            }
-
-            if (signedIn && selected == LibraryCategory.RecentlyPlayed) {
-                when (val state = libraryState) {
-                    is UiState.Error -> TvLibraryBanner(message = state.message, onRetry = { viewModel.loadLibrary() })
-                    else -> Unit
+            when {
+                !hasPermission && selected != LibraryCategory.RecentlyPlayed && selected != LibraryCategory.Playlists -> {
+                    TvEmptyState(
+                        title = "Allow Access to Music",
+                        message = "BitChord needs permission to read music on this TV and on connected USB drives.",
+                        action = { TvButton(text = "Allow Access", onClick = { permissionLauncher.launch(permissions) }) },
+                    )
+                }
+                loading && localSongs.isEmpty() && selected != LibraryCategory.RecentlyPlayed && selected != LibraryCategory.Playlists -> {
+                    TvPaneLoading()
+                }
+                else -> when (selected) {
+                    LibraryCategory.Songs -> TvLibrarySongs(
+                        songs = localSongs,
+                        playingId = playerState.song?.videoId,
+                        isPlaying = playerState.isPlaying,
+                        onPlay = play,
+                        onSongMenu = { menuSong = it },
+                    )
+                    LibraryCategory.Albums -> TvLocalGroupGrid(
+                        groups = albums,
+                        emptyTitle = "No Albums",
+                        circle = false,
+                        onOpen = { openGroup(it, BrowseType.ALBUM) },
+                    )
+                    LibraryCategory.Artists -> TvLocalGroupGrid(
+                        groups = artists,
+                        emptyTitle = "No Artists",
+                        circle = true,
+                        onOpen = { openGroup(it, BrowseType.ARTIST) },
+                    )
+                    LibraryCategory.Folders -> TvLocalGroupGrid(
+                        groups = folders,
+                        emptyTitle = "No Folders",
+                        circle = false,
+                        onOpen = { openGroup(it, BrowseType.PLAYLIST) },
+                    )
+                    LibraryCategory.Playlists -> TvLocalGroupGrid(
+                        groups = playlists,
+                        emptyTitle = "No Playlists",
+                        circle = false,
+                        onOpen = { openGroup(it, BrowseType.PLAYLIST) },
+                    )
+                    LibraryCategory.Liked -> TvLibrarySongs(
+                        songs = likedSongs,
+                        playingId = playerState.song?.videoId,
+                        isPlaying = playerState.isPlaying,
+                        onPlay = play,
+                        onSongMenu = { menuSong = it },
+                    )
+                    LibraryCategory.RecentlyPlayed -> TvRecentlyPlayed(
+                        viewModel = viewModel,
+                        playingId = playerState.song?.videoId,
+                        isPlaying = playerState.isPlaying,
+                        onPlay = play,
+                        onSongMenu = { menuSong = it },
+                    )
                 }
             }
         }
@@ -251,11 +272,16 @@ private fun TvLibrarySongs(
 }
 
 @Composable
-private fun TvLibraryGrid(
-    shelf: HomeShelf,
-    onPlaySong: (Song) -> Unit,
-    onNavigateToDetail: (browseId: String, title: String, subtitle: String, thumbnailUrl: String?, type: BrowseType) -> Unit,
+private fun TvLocalGroupGrid(
+    groups: List<LocalGroup>,
+    emptyTitle: String,
+    circle: Boolean,
+    onOpen: (LocalGroup) -> Unit,
 ) {
+    if (groups.isEmpty()) {
+        TvEmptyState(title = emptyTitle, message = "There's nothing here yet.")
+        return
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(120.dp),
         modifier = Modifier.fillMaxSize(),
@@ -263,15 +289,14 @@ private fun TvLibraryGrid(
         horizontalArrangement = Arrangement.spacedBy(TvDimensions.CardSpacing),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
-            val artist = item.browseId?.startsWith("UC") == true
+        items(groups, key = { it.browseId }) { group ->
             TvLockup(
-                title = item.title,
-                subtitle = if (artist) null else item.subtitle,
-                artworkUrl = item.thumbnailUrl,
-                circle = artist,
+                title = group.title,
+                subtitle = if (circle) null else group.subtitle,
+                artworkUrl = group.thumbnailUrl,
+                circle = circle,
                 width = 120.dp,
-                onClick = { openShelfItem(item, onPlaySong, onNavigateToDetail) },
+                onClick = { onOpen(group) },
             )
         }
     }
@@ -281,21 +306,5 @@ private fun TvLibraryGrid(
 private fun TvPaneLoading() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         TvActivityIndicator()
-    }
-}
-
-/** The library failed to load; Recently Played still works, so this sits at the bottom instead of replacing it. */
-@Composable
-private fun TvLibraryBanner(message: String, onRetry: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(bottom = 22.dp), contentAlignment = Alignment.BottomCenter) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            androidx.compose.material3.Text(
-                text = message,
-                style = com.music.bitchord.ui.tv.theme.TvType.Caption,
-                color = TvGlass.TextSecondary,
-                maxLines = 1,
-            )
-            TvButton(text = "Reload Library", onClick = onRetry)
-        }
     }
 }
