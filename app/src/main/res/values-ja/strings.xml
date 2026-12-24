@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">Letos</string>
     <string name="playback_channel_name">再生中</string>
     <string name="upload_channel_name">アップロード</string>
     <string name="upload_notification_title">アップロード中</string>

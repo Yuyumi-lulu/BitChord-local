@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">Letos</string>
     <string name="playback_channel_name">Şu an çalıyor</string>
     <string name="upload_channel_name">Yüklemeler</string>
     <string name="upload_notification_title">Yükleniyor</string>

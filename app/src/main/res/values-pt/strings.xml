@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">Letos</string>
     <string name="playback_channel_name">Tocando agora</string>
     <string name="upload_channel_name">Envios</string>
     <string name="upload_notification_title">Enviando</string>

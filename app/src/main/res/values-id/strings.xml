@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">Letos</string>
     <string name="playback_channel_name">Sedang diputar</string>
     <string name="upload_channel_name">Unggahan</string>
     <string name="upload_notification_title">Mengunggah</string>

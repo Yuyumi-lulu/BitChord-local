@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">بیت‌کورد</string>
+    <string name="app_name">Letos</string>
     <string name="playback_channel_name">در حال پخش</string>
     <string name="upload_channel_name">آپلودها</string>
     <string name="upload_notification_title">در حال آپلود</string>
