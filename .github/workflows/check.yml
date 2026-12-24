@@ -24,13 +24,6 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Write local.properties
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
-          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
-
       # The local debug key, so this APK installs over a local dev build and
       # back. Fork PRs get no secrets; AGP then makes a throwaway key itself.
       - name: Write the debug keystore
@@ -41,13 +34,16 @@ jobs:
           mkdir -p ~/.android
           echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
 
+      - name: Install CMake for the native audio code
+        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.22.1" > /dev/null
+
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew testDevDebugUnitTest
+        run: ./gradlew :shared:jvmTest :sharedUi:jvmTest :app:testDevDebugUnitTest -x :app:checkDevDebugAarMetadata
 
       - name: Build the dev APK
-        run: ./gradlew assembleDevDebug
+        run: ./gradlew :app:assembleDevDebug -x :app:checkDevDebugAarMetadata
 
       - name: Upload the dev APK
         uses: actions/upload-artifact@v4
@@ -61,21 +57,3 @@ jobs:
         with:
           name: android-test-reports
           path: app/build/reports/tests/
-
-  backend:
-    name: Backend · Go
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...

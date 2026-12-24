@@ -1,66 +1,123 @@
-name: Android Release APK
+name: Android APK
 
+# Every push to main (or a manual run from the Actions tab) builds installable
+# APKs you can download from the run's "Artifacts" section.
+#
+# - bitchord-phone-apk / bitchord-tv-apk are always built. They are signed with
+#   a debug key, so they install on any device with no secrets configured.
+#   Add a DEBUG_KEYSTORE_BASE64 secret to keep the same key between runs, so a
+#   new APK installs over the previous one without uninstalling first.
+# - Signed release APKs are only built when the KEYSTORE_BASE64 secret (plus
+#   KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) is set.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-prod-release:
+  build-apk:
     runs-on: ubuntu-latest
-
+    env:
+      # sfsymbols-android declares minCompileSdk 37 in its AAR metadata while
+      # the project compiles against 36; the check is skipped, not the library.
+      SKIP_AAR_CHECKS: >-
+        -x :app:checkProdDebugAarMetadata
+        -x :tv:checkProdDebugAarMetadata
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-    - name: Setup Secrets (Keystore & local.properties)
-      run: |
-        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
-        echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+      - uses: gradle/actions/setup-gradle@v4
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
-        {
-          echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
-        } > keystore.properties
+      - name: Install CMake for the native audio code
+        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.22.1" > /dev/null
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
+      - name: Write the debug keystore (optional)
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$DEBUG_KEYSTORE_BASE64" ] || exit 0
+          mkdir -p ~/.android
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
 
-    - name: Build Signed Prod Release APK
-      run: ./gradlew assembleProdRelease
+      - run: chmod +x gradlew
 
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-prod-release-signed
-        path: app/build/outputs/apk/prod/release/*.apk
+      - name: Build installable phone + TV APKs
+        run: ./gradlew :app:assembleProdDebug :tv:assembleProdDebug $SKIP_AAR_CHECKS --stacktrace
 
-    # Built by the same assembleProdRelease, with the same key. The watch app
-    # only pairs with a phone app signed by the same key, so a prod watch APK
-    # for these phone builds can only come from here, never a local build.
-    - name: Upload Wear OS APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-wear-prod-release-signed
-        path: wearos/build/outputs/apk/prod/release/*.apk
+      - name: Upload phone APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-phone-apk
+          path: app/build/outputs/apk/prod/debug/*.apk
+          if-no-files-found: error
 
-    # The same assembleProdRelease builds the TV app too, with the same key, so
-    # release TV APKs come from this run instead of a local machine.
-    - name: Upload Android TV APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-tv-prod-release-signed
-        path: tv/build/outputs/apk/prod/release/*.apk
-        if-no-files-found: error
+      - name: Upload TV APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-tv-apk
+          path: tv/build/outputs/apk/prod/debug/*.apk
+          if-no-files-found: error
+
+      # ---- Optional signed release build ------------------------------------
+      - name: Write the release keystore
+        id: release_key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No release keystore secret; skipping the signed release build."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > bitchord-release.jks
+          {
+            echo "storeFile=$GITHUB_WORKSPACE/bitchord-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          echo "present=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APKs
+        if: steps.release_key.outputs.present == 'true'
+        run: >-
+          ./gradlew :app:assembleProdRelease :tv:assembleProdRelease
+          -x :app:checkProdReleaseAarMetadata
+          -x :tv:checkProdReleaseAarMetadata
+          --stacktrace
+
+      - name: Upload signed phone release APKs
+        if: steps.release_key.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-phone-release-signed
+          path: app/build/outputs/apk/prod/release/*.apk
+
+      - name: Upload signed TV release APKs
+        if: steps.release_key.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-tv-release-signed
+          path: tv/build/outputs/apk/prod/release/*.apk
+
+      - name: Upload build reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-reports
+          path: |
+            app/build/reports/
+            tv/build/reports/
