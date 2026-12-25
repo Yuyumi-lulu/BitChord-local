@@ -55,7 +55,8 @@ jobs:
       - name: Read app version
         id: version
         run: |
-          VERSION_NAME="$(awk -F'"' '/bitchordVersionName/{print $2}' build.gradle.kts)"
+          VERSION_NAME="$(sed -n 's/.*extra\["bitchordVersionName"\][[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' build.gradle.kts | head -n 1)"
+          test -n "$VERSION_NAME"
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "Detected versionName=$VERSION_NAME"
 
