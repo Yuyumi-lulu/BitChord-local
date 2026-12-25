@@ -47,10 +47,16 @@ jobs:
             echo "::warning::DEBUG_KEYSTORE_BASE64 secret is not set; using an ephemeral debug keystore. Future updates may require uninstalling first."
             exit 0
           fi
+          KEYSTORE_PATH="$RUNNER_TEMP/debug.keystore"
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
           mkdir -p ~/.android
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          cp "$KEYSTORE_PATH" ~/.android/debug.keystore
           chmod 600 ~/.android/debug.keystore
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "Alias name:|Valid from:|SHA256:"
+          echo "DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          EXPECTED_SHA="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass android -alias androiddebugkey | awk -F'SHA256: ' '/SHA256:/{print tolower($2)}' | tr -d ':[:space:]')"
+          echo "EXPECTED_DEBUG_SHA256=$EXPECTED_SHA" >> "$GITHUB_ENV"
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass android -alias androiddebugkey | grep -E "Alias name:|Valid from:|SHA256:"
 
       - run: chmod +x gradlew
 
@@ -63,7 +69,14 @@ jobs:
           APK="$(find app/build/outputs/apk/prod/debug -maxdepth 1 -name '*.apk' | sort | head -n 1)"
           echo "Using $APKSIGNER"
           echo "Verifying $APK"
-          "$APKSIGNER" verify --print-certs "$APK"
+          CERTS="$("$APKSIGNER" verify --print-certs "$APK")"
+          echo "$CERTS"
+          if [ -n "${EXPECTED_DEBUG_SHA256:-}" ]; then
+            ACTUAL_SHA="$(echo "$CERTS" | awk -F'SHA-256 digest: ' '/SHA-256 digest:/{print tolower($2); exit}' | tr -d ':[:space:]')"
+            echo "Expected SHA-256: $EXPECTED_DEBUG_SHA256"
+            echo "Actual   SHA-256: $ACTUAL_SHA"
+            test "$ACTUAL_SHA" = "$EXPECTED_DEBUG_SHA256"
+          fi
 
       - name: Upload phone APKs
         uses: actions/upload-artifact@v4

@@ -77,6 +77,17 @@ android {
     }
 
     signingConfigs {
+        val customDebugStore = System.getenv("DEBUG_KEYSTORE_PATH")
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::file)
+        if (customDebugStore != null && customDebugStore.exists()) {
+            getByName("debug") {
+                storeFile = customDebugStore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         val store = signing.getProperty("storeFile")?.let { rootProject.file(it) }
         if (store != null && store.exists()) {
             create("release") {
