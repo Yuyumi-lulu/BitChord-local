@@ -426,6 +426,27 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
+    /**
+     * Most recently played local/recorded tracks across all stored months,
+     * newest first (tie-breaking by listening time).
+     */
+    suspend fun recentTracks(limit: Int = 50): List<TrackEntry> = withContext(Dispatchers.IO) {
+        if (!ready || limit <= 0) return@withContext emptyList()
+        flushAndAwait()
+        val merged = HashMap<String, TrackEntry>()
+        allMonths().forEach { month ->
+            bucketsOf(month).forEach { bucket ->
+                bucket.tracks.forEach { entry ->
+                    merged.merge(mergeKey(entry), entry.copy()) { a, b -> a.also { it.absorb(b) } }
+                }
+            }
+        }
+        merged.values
+            .filterNot { it.countsAsPodcast() }
+            .sortedWith(compareByDescending<TrackEntry> { it.last }.thenByDescending { it.ms })
+            .take(limit)
+    }
+
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
         listOfNotNull(read(month.toString()))
 

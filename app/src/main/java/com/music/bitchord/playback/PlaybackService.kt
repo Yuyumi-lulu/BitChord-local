@@ -35,6 +35,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -45,11 +46,14 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.music.bitchord.MainActivity
 import com.music.bitchord.R
+import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.EqualizerMode
 import com.music.bitchord.data.settings.OutputPcmMode
 import com.music.bitchord.data.stats.ListeningRecorder
 import com.music.bitchord.data.stats.ListeningStats
@@ -77,12 +81,15 @@ import com.music.bitchord.playback.smart.TrackAnalyzer
 import com.music.bitchord.wear.WearBridge
 import com.music.bitchord.widget.MediaWidget
 import com.music.bitchord.widget.MediaWidgetSnapshot
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -117,6 +124,31 @@ const val EXTRA_QUEUE_MOVE_ENTRY = "bitchord.queueMove.entry"
 const val EXTRA_QUEUE_MOVE_MEDIA = "bitchord.queueMove.media"
 const val ACTION_QUEUE_REPLAY_HISTORY = "com.music.bitchord.action.QUEUE_REPLAY_HISTORY"
 
+internal data class QueuePersistenceSnapshot(
+    val songs: List<Song>,
+    val index: Int,
+    val positionMs: Long,
+)
+
+internal fun snapshotWindowForPersistence(
+    count: Int,
+    currentIndex: Int,
+    positionMs: Long,
+    itemAt: (Int) -> Song,
+): QueuePersistenceSnapshot? {
+    if (count <= 0) return null
+    val safeIndex = currentIndex.coerceIn(0, count - 1)
+    val bounds = LastPlayed.window(count, safeIndex)
+    if (bounds.isEmpty()) return null
+    val windowSongs = ArrayList<Song>(bounds.last - bounds.first + 1)
+    for (i in bounds) windowSongs.add(itemAt(i))
+    return QueuePersistenceSnapshot(
+        songs = windowSongs,
+        index = safeIndex - bounds.first,
+        positionMs = positionMs.coerceAtLeast(0L),
+    )
+}
+
 /**
  * Local-files-only [MediaLibraryService] for BitChord.
  *
@@ -129,7 +161,13 @@ const val ACTION_QUEUE_REPLAY_HISTORY = "com.music.bitchord.action.QUEUE_REPLAY_
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(
+        SupervisorJob() +
+            Dispatchers.Main.immediate +
+            CoroutineExceptionHandler { _, error ->
+                DebugLog.e("PlaybackService", "Unhandled coroutine error", error)
+            },
+    )
     private val main = Handler(Looper.getMainLooper())
 
     private var audioManager: AudioManager? = null
@@ -278,8 +316,17 @@ class PlaybackService : MediaLibraryService() {
         audioManager = getSystemService(AudioManager::class.java)
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, main)
         bluetoothTracker.start()
+        BitPerfectOutput.watch(this)
         NerdStats.forgetLastSession()
         LastPlayed.init(this)
+
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(CHANNEL_ID)
+                .setChannelName(R.string.playback_channel_name)
+                .build()
+                .apply { setSmallIcon(R.drawable.ic_notification_logo) },
+        )
 
         val dataSourceFactory = DefaultDataSource.Factory(this)
         mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, DsdExtractorsFactory())
@@ -305,14 +352,16 @@ class PlaybackService : MediaLibraryService() {
         player = exoPlayer
         spare = sparePlayer
         sparePlayer.audioSessionId = exoPlayer.audioSessionId
+        AppSettings.audioSessionId.value = exoPlayer.audioSessionId
 
         exoPlayer.addListener(playbackListener)
         exoPlayer.addAnalyticsListener(formatListener)
         applySettings(exoPlayer)
         applySettings(sparePlayer)
+        applyEqualizer()
         applyOutputRoute()
 
-        crossfade = CrossfadeController(
+        val controller = CrossfadeController(
             scope = scope,
             active = { requireNotNull(player) },
             standby = { requireNotNull(spare) },
@@ -330,6 +379,9 @@ class PlaybackService : MediaLibraryService() {
                     spareFilter.setCutoffs(lowPassHz, highPassHz)
             },
         )
+        crossfade = controller
+        QueueShuffle.isCrossfadeTransitioning = { crossfade?.isTransitioning() == true }
+        controller.start()
 
         val sessionCallback = LocalSessionCallback()
         mediaLibrarySession = MediaLibrarySession.Builder(this, exoPlayer, sessionCallback)
@@ -339,7 +391,7 @@ class PlaybackService : MediaLibraryService() {
         // Restore last played local queue
         scope.launch {
             val saved = withContext(Dispatchers.IO) { LastPlayed.load() }
-            if (saved != null && exoPlayer.mediaItemCount == 0) {
+            if (saved != null && player === exoPlayer && exoPlayer.mediaItemCount == 0) {
                 val items = saved.songs.map { it.toMediaItem() }
                 if (items.isNotEmpty()) {
                     val idx = saved.index.coerceIn(0, items.lastIndex)
@@ -384,11 +436,16 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.playbackSpeed.collect { speed -> eachPlayer { it.setPlaybackSpeed(speed) } }
         }
         scope.launch {
-            AppSettings.equalizerEnabled.collect { on ->
-                val curve = EqCurve.FLAT
-                val balance = AppSettings.equalizerBalance.value
-                equalizerProcessorA.setTuning(on, curve, balance)
-                equalizerProcessorB.setTuning(on, curve, balance)
+            merge(
+                AppSettings.equalizerEnabled.map { Unit },
+                AppSettings.equalizerMode.map { Unit },
+                AppSettings.equalizerToneX.map { Unit },
+                AppSettings.equalizerToneY.map { Unit },
+                AppSettings.equalizerFocused.map { Unit },
+                AppSettings.equalizerBands.map { Unit },
+                AppSettings.equalizerBalance.map { Unit },
+            ).collect {
+                applyEqualizer()
             }
         }
         scope.launch {
@@ -398,7 +455,7 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.karaokeEnabled.collect { syncKaraoke() }
         }
         scope.launch {
-            AppSettings.loudnessNormalization.collect { on ->
+            AppSettings.loudnessNormalization.collect {
                 // Loudness gain is queried on demand
             }
         }
@@ -408,6 +465,26 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             AppSettings.outputPcmMode.collect { applyOutputRoute() }
         }
+        scope.launch {
+            AppSettings.bitPerfectMode.collect {
+                BitPerfectOutput.refreshReady(this@PlaybackService)
+            }
+        }
+    }
+
+    private fun applyEqualizer() {
+        val enabled = AppSettings.equalizerEnabled.value
+        val curve = when (AppSettings.equalizerMode.value) {
+            EqualizerMode.DYNAMIC -> toneCurve(
+                x = AppSettings.equalizerToneX.value,
+                y = AppSettings.equalizerToneY.value,
+                focused = AppSettings.equalizerFocused.value,
+            )
+            EqualizerMode.MANUAL -> manualCurve(AppSettings.equalizerBands.value)
+        }
+        val balance = AppSettings.equalizerBalance.value
+        equalizerProcessorA.setTuning(enabled, curve, balance)
+        equalizerProcessorB.setTuning(enabled, curve, balance)
     }
 
     private fun applySpatialAudioEnabled() {
@@ -443,6 +520,7 @@ class PlaybackService : MediaLibraryService() {
         outgoing.removeAnalyticsListener(formatListener)
         player = incoming
         spare = outgoing
+        AppSettings.audioSessionId.value = incoming.audioSessionId
         val heldFilter = activeFilter
         activeFilter = spareFilter
         spareFilter = heldFilter
@@ -463,10 +541,16 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState()
         WearBridge.republish(this, exoPlayer)
 
-        if (exoPlayer.mediaItemCount > 0) {
-            val songs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
+        val snapshot = snapshotWindowForPersistence(
+            count = exoPlayer.mediaItemCount,
+            currentIndex = exoPlayer.currentMediaItemIndex,
+            positionMs = exoPlayer.currentPosition,
+        ) { exoPlayer.getMediaItemAt(it).toSong() }
+        if (snapshot != null) {
             scope.launch(Dispatchers.IO) {
-                LastPlayed.saveQueueImmediately(songs, exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
+                runCatching {
+                    LastPlayed.saveQueueImmediately(snapshot.songs, snapshot.index, snapshot.positionMs)
+                }
             }
         }
         if (previousEnded && SleepTimer.afterTrack.value) {
@@ -713,6 +797,15 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaLibrarySession
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (AppSettings.stopOnTaskRemoved.value) {
+            crossfade?.cancelAutoMixVisual()
+            eachPlayer { it.stop() }
+            stopSelf()
+        }
+    }
+
     override fun onDestroy() {
         statsTickJob?.cancel()
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)
@@ -758,15 +851,70 @@ class PlaybackService : MediaLibraryService() {
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
-            when (customCommand.customAction) {
-                ACTION_TOGGLE_FAVORITE -> {
-                    player?.currentMediaItem?.toSong()?.let { OfflinePlaylists.toggleLike(it) }
-                    publishWidgetState()
+            runCatching {
+                when (customCommand.customAction) {
+                    ACTION_TOGGLE_FAVORITE -> {
+                        player?.currentMediaItem?.toSong()?.let { OfflinePlaylists.toggleLike(it) }
+                        publishWidgetState()
+                    }
+                    ACTION_TOGGLE_SHUFFLE -> {
+                        player?.let { QueueShuffle.toggle(it) }
+                        publishWidgetState()
+                    }
+                    ACTION_CLEAR_BOUNDED_CONTEXT -> {
+                        BoundedContextRequests.clear()
+                    }
+                    ACTION_START_BOUNDED_CONTEXT -> {
+                        val request = args.getString(EXTRA_BOUNDED_CONTEXT_SONGS)
+                            ?.let(BoundedContextRequests::take)
+                        val exoPlayer = player
+                        if (request != null && exoPlayer != null && request.songs.isNotEmpty()) {
+                            val songsWithIds = request.songs.map { song ->
+                                if (song.queueEntryId == null) {
+                                    song.copy(queueEntryId = java.util.UUID.randomUUID().toString())
+                                } else {
+                                    song
+                                }
+                            }
+                            val safeStart = request.startIndex.coerceIn(0, songsWithIds.lastIndex)
+                            val contextEntries = songsWithIds.filter { it.queueTier == QueueTier.CONTEXT }
+                            val canonicalIndexMap = contextEntries
+                                .mapIndexed { idx, s -> s.queueEntryId!! to idx }
+                                .toMap()
+                            val ordered = if (request.shuffle) {
+                                QueueShuffle.startingOrder(songsWithIds, safeStart)
+                            } else {
+                                songsWithIds
+                            }
+                            val mediaItems = ordered.map { song ->
+                                val item = song.toMediaItem()
+                                val cIndex = if (song.queueTier == QueueTier.CONTEXT) {
+                                    canonicalIndexMap[song.queueEntryId]
+                                } else null
+                                if (cIndex != null) {
+                                    QueueShuffle.withQueueMetadata(item, newCanonicalIndex = cIndex)
+                                } else {
+                                    item
+                                }
+                            }
+                            val canonicalMediaItems = contextEntries.mapIndexed { idx, s ->
+                                QueueShuffle.withQueueMetadata(s.toMediaItem(), newCanonicalIndex = idx)
+                            }
+                            QueueShuffle.setCanonicalContext(canonicalMediaItems)
+                            QueueShuffle.setEnabled(request.shuffle)
+                            exoPlayer.setMediaItems(
+                                mediaItems,
+                                queueStartIndex(safeStart, mediaItems.size, request.shuffle),
+                                0L,
+                            )
+                            exoPlayer.prepare()
+                            exoPlayer.play()
+                            publishWidgetState(playing = true)
+                        }
+                    }
                 }
-                ACTION_TOGGLE_SHUFFLE -> {
-                    player?.let { QueueShuffle.toggle(it) }
-                    publishWidgetState()
-                }
+            }.onFailure { error ->
+                DebugLog.e("PlaybackService", "Custom command ${customCommand.customAction} failed", error)
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
@@ -865,6 +1013,7 @@ class PlaybackService : MediaLibraryService() {
         const val MEDIA_PLAYLISTS_ID = "playlists"
         const val MEDIA_LIKED_ID = "liked"
 
+        private const val CHANNEL_ID = "playback_channel"
         private const val BACK_RESTARTS_AFTER_MS = 3_000L
         private const val FAR_BUFFER_MS = 120_000
         private const val START_PLAYBACK_MS = 250

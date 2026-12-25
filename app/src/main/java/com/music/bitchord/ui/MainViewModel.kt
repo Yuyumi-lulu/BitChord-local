@@ -23,19 +23,22 @@ import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.SearchHistory
 import com.music.bitchord.data.stats.ListeningStats
-import com.music.bitchord.data.stats.ReplayPeriod
+import com.music.bitchord.data.stats.TrackEntry
 import com.music.bitchord.data.toGroup
 import com.music.bitchord.ui.navigation.AppNavigator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Local-files-only ViewModel for BitChord.
@@ -54,7 +57,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _localSongsLoading = MutableStateFlow(false)
     val localSongsLoading: StateFlow<Boolean> = _localSongsLoading.asStateFlow()
 
+    val localAlbums: StateFlow<List<LocalGroup>> = _localSongs
+        .map { songs -> LocalGroups.albumsOf(LOCAL_MUSIC_ID, songs) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val localArtists: StateFlow<List<LocalGroup>> = _localSongs
+        .map { songs -> LocalGroups.artistsOf(LOCAL_MUSIC_ID, songs) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val localFolders: StateFlow<List<LocalGroup>> = _localSongs
+        .map { songs -> LocalGroups.foldersOf(LOCAL_MUSIC_ID, songs) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val recentlyAddedAlbums: StateFlow<List<LocalGroup>> = localAlbums
+        .map { albums ->
+            albums.sortedByDescending { group ->
+                group.songs.maxOfOrNull { it.localDateAddedSeconds ?: it.localDateModifiedSeconds ?: 0L } ?: 0L
+            }.take(20)
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val recentlyAddedSongs: StateFlow<List<Song>> = _localSongs
+        .map { songs ->
+            songs.sortedByDescending { it.localDateAddedSeconds ?: it.localDateModifiedSeconds ?: 0L }
+                .take(30)
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _recentSongs = MutableStateFlow<List<Song>>(emptyList())
+    val recentSongs: StateFlow<List<Song>> = _recentSongs.asStateFlow()
+
     private var scanJob: Job? = null
+    private var searchJob: Job? = null
+    private var recentJob: Job? = null
 
     fun hasStoragePermission(): Boolean = LocalMediaRepository.hasStoragePermission(getApplication())
 
@@ -67,9 +107,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _localSongs.value = scanned
                 // Keep any open local detail pages refreshed after a rescan.
                 refreshOpenLocalDetails(scanned)
+                refreshRecentSongs()
             } finally {
                 _localSongsLoading.value = false
             }
+        }
+    }
+
+    fun refreshRecentSongs() {
+        recentJob?.cancel()
+        recentJob = viewModelScope.launch {
+            val resolved = runCatching {
+                val entries = ListeningStats.recentTracks(60)
+                withContext(Dispatchers.Default) {
+                    resolveRecentSongs(entries, _localSongs.value)
+                }
+            }.getOrDefault(emptyList())
+            _recentSongs.value = resolved
         }
     }
 
@@ -175,7 +229,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onQueryChange(newQuery: String) {
         _query.value = newQuery
-        runLocalSearch(newQuery)
+        runLocalSearch(newQuery, immediate = false)
     }
 
     fun submitSearch(rawQuery: String = _query.value) {
@@ -193,7 +247,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             _searchScrollReset.update { it + 1 }
         }
-        runLocalSearch(q)
+        runLocalSearch(q, immediate = true)
     }
 
     fun searchFor(query: String) {
@@ -204,38 +258,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearSearchHistory() = SearchHistory.clear()
 
-    private fun runLocalSearch(rawQuery: String) {
+    private fun runLocalSearch(rawQuery: String, immediate: Boolean) {
+        searchJob?.cancel()
         val q = rawQuery.trim()
         if (q.isEmpty()) {
             _results.value = UiState.Success(emptyList())
             return
         }
-        val songs = _localSongs.value
-        val items = ArrayList<SearchResult>()
-
-        // Matching albums, artists, folders, and playlists
-        LocalGroups.albumsOf(LOCAL_MUSIC_ID, songs)
-            .filter { it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true) }
-            .take(8)
-            .forEach { group ->
-                items += SearchResult.Browse(group.toBrowseItem())
+        searchJob = viewModelScope.launch {
+            if (!immediate) delay(80L)
+            val songs = _localSongs.value
+            val albums = localAlbums.value
+            val artists = localArtists.value
+            val playlists = OfflinePlaylists.playlists.value
+            val computed = withContext(Dispatchers.Default) {
+                val items = ArrayList<SearchResult>()
+                albums
+                    .filter { it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true) }
+                    .take(8)
+                    .forEach { group ->
+                        items += SearchResult.Browse(group.toBrowseItem())
+                    }
+                artists
+                    .filter { it.title.contains(q, ignoreCase = true) }
+                    .take(8)
+                    .forEach { group ->
+                        items += SearchResult.Browse(group.toBrowseItem())
+                    }
+                playlists
+                    .filter { it.title.contains(q, ignoreCase = true) }
+                    .take(8)
+                    .forEach { pl ->
+                        items += SearchResult.Browse(pl.toGroup().toBrowseItem())
+                    }
+                songs.filter { it.matchesSearch(q) }
+                    .forEach { song -> items += SearchResult.Track(song) }
+                items
             }
-        LocalGroups.artistsOf(LOCAL_MUSIC_ID, songs)
-            .filter { it.title.contains(q, ignoreCase = true) }
-            .take(8)
-            .forEach { group ->
-                items += SearchResult.Browse(group.toBrowseItem())
-            }
-        OfflinePlaylists.playlists.value
-            .filter { it.title.contains(q, ignoreCase = true) }
-            .take(8)
-            .forEach { pl ->
-                items += SearchResult.Browse(pl.toGroup().toBrowseItem())
-            }
-        songs.filter { it.matchesSearch(q) }
-            .forEach { song -> items += SearchResult.Track(song) }
-
-        _results.value = UiState.Success(items)
+            _results.value = UiState.Success(computed)
+        }
     }
 
     // ── Local Playback History ─────────────────────────────────────────────
@@ -247,13 +308,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _history.value = UiState.Loading
             runCatching {
-                val summary = ListeningStats.summary(ReplayPeriod.ALL_TIME)
-                summary.songs.map { it.song }
+                val entries = ListeningStats.recentTracks(100)
+                withContext(Dispatchers.Default) {
+                    resolveRecentSongs(entries, _localSongs.value)
+                }
             }.fold(
-                onSuccess = { _history.value = UiState.Success(it) },
+                onSuccess = { resolved ->
+                    _recentSongs.value = resolved.take(60)
+                    _history.value = UiState.Success(resolved)
+                },
                 onFailure = { _history.value = UiState.Success(emptyList()) },
             )
         }
+    }
+
+    private fun resolveRecentSongs(entries: List<TrackEntry>, library: List<Song>): List<Song> {
+        if (entries.isEmpty()) return emptyList()
+        val byId = HashMap<String, Song>(library.size * 2)
+        val byName = HashMap<Pair<String, String>, Song>(library.size)
+        library.forEach { song ->
+            byId.putIfAbsent(song.videoId, song)
+            song.localUri?.let { byId.putIfAbsent(it, song) }
+            byName.putIfAbsent(
+                song.title.trim().lowercase() to song.artist.trim().lowercase(),
+                song,
+            )
+        }
+        val seen = HashSet<String>()
+        val result = ArrayList<Song>(entries.size)
+        entries.forEach { entry ->
+            val matched = byId[entry.id]
+                ?: byName[entry.title.trim().lowercase() to entry.artist.trim().lowercase()]
+            val song = matched ?: entry.takeIf {
+                it.id.startsWith("content://") || it.id.startsWith("file://")
+            }?.let {
+                Song(
+                    videoId = it.id,
+                    title = it.title,
+                    artist = it.artist,
+                    thumbnailUrl = it.art,
+                    albumName = it.album,
+                    albumId = it.albumId,
+                    artistId = it.artistId,
+                    localUri = it.id,
+                )
+            }
+            if (song != null && seen.add(song.localUri ?: song.videoId)) {
+                result.add(song)
+            }
+        }
+        return result
     }
 
     // ── Embedded / Sidecar Lyrics ──────────────────────────────────────────
