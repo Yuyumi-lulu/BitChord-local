@@ -1,10 +1,6 @@
 package com.music.bitchord.wear
 
-/**
- * What Settings → "BitChord for Wear OS" draws, kept apart from
- * [WatchInstaller] so the TV build — which replaces that file with a stub —
- * still has the types.
- */
+/** What Settings → "BitChord for Wear OS" draws. */
 data class WatchEntry(
     /** The Wearable node id: what every message to this watch is addressed to. */
     val nodeId: String,

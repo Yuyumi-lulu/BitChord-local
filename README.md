@@ -21,7 +21,7 @@
 
 ---
 
-BitChord is a privacy-first, **100% offline local music player** for Android, Android TV, and Wear OS. It plays audio files stored directly on your device or connected USB storage with **zero internet/network permissions** (`INTERNET` and `ACCESS_NETWORK_STATE` removed, `usesCleartextTraffic="false"`), no accounts or sign-in, no streaming or cloud sync, and no telemetry.
+BitChord is a privacy-first, **100% offline local music player** for Android and Wear OS. It plays audio files stored directly on your device or connected USB storage with **zero internet/network permissions** (`INTERNET` and `ACCESS_NETWORK_STATE` removed, `usesCleartextTraffic="false"`), no accounts or sign-in, no streaming or cloud sync, and no telemetry.
 
 ---
 
@@ -71,7 +71,6 @@ BitChord is a privacy-first, **100% offline local music player** for Android, An
 | Module | Description |
 | --- | --- |
 | `:app` | Android phone & tablet player (Local Library, DSP/EQ, bit-perfect USB DAC, Android Auto, home-screen widgets, Quick Settings tile). |
-| `:tv` | Android TV / Google TV / Fire TV Leanback player (local & USB storage Library, local Search, Now Playing with synced lyrics, Spatial Audio, display refresh-rate matching). |
 | `:wearos` | Wear OS companion communicating offline via the Wearable Data Layer (`WearBridge`). |
 | `:shared` & `:sharedUi` | Kotlin Multiplatform shared domain/playback models and Compose Multiplatform player UI. |
 
@@ -85,7 +84,7 @@ BitChord is a privacy-first, **100% offline local music player** for Android, An
 
 ### Prerequisites
 - **JDK 21**
-- **Android SDK** (API 36+; API 37 platform for AAR metadata check, or pass `-x :app:checkDevDebugAarMetadata -x :tv:checkDevDebugAarMetadata`)
+- **Android SDK** (API 36+; API 37 platform for AAR metadata check, or pass `-x :app:checkDevDebugAarMetadata`)
 - **Android NDK + CMake** for building native libraries
 
 ### Commands
@@ -94,9 +93,8 @@ BitChord is a privacy-first, **100% offline local music player** for Android, An
 # Run unit tests
 ./gradlew :shared:jvmTest :sharedUi:jvmTest :app:testDevDebugUnitTest
 
-# Compile phone & TV Kotlin sources (on SDK 36 without android-37 installed)
-./gradlew :app:compileDevDebugKotlin :tv:compileDevDebugKotlin \
-  -x :app:checkDevDebugAarMetadata -x :tv:checkDevDebugAarMetadata
+# Compile phone Kotlin sources (on SDK 36 without android-37 installed)
+./gradlew :app:compileDevDebugKotlin -x :app:checkDevDebugAarMetadata
 ```
 
 ---

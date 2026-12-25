@@ -776,7 +776,6 @@ private fun BitChordLocalApp(
                             onPlaySongs = playSongsList,
                             onShuffleSongs = shuffleSongsList,
                             onSongLongPress = { songMenuTarget = it },
-                            onSongSwipe = handlePlayNext,
                             onOpenGroup = { viewModel.openLocalGroup(it) },
                             onGroupLongPress = { group ->
                                 browseMenuTarget = BrowseTarget(
