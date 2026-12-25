@@ -32,6 +32,7 @@ import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.ui.rememberIsForeground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -810,6 +811,10 @@ fun Song.toMediaItem(): MediaItem {
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(true)
             .setIsBrowsable(false)
+            .apply {
+                val durationMs = durationMillis()
+                if (durationMs > 0L) setDurationMs(durationMs)
+            }
             // What a queue entry has to carry about itself: which section of
             // the queue it belongs to, whether it is playing off the device,
             // and how long the row that queued it said it runs. The uri two

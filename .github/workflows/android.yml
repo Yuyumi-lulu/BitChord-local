@@ -39,18 +39,30 @@ jobs:
       - name: Install CMake for the native audio code
         run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.22.1" > /dev/null
 
-      - name: Write the debug keystore (optional)
+      - name: Write the debug keystore (persistent signing for in-place updates)
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          [ -n "$DEBUG_KEYSTORE_BASE64" ] || exit 0
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::warning::DEBUG_KEYSTORE_BASE64 secret is not set; using an ephemeral debug keystore. Future updates may require uninstalling first."
+            exit 0
+          fi
           mkdir -p ~/.android
           echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "Alias name:|Valid from:|SHA256:"
 
       - run: chmod +x gradlew
 
       - name: Build installable phone APK
         run: ./gradlew :app:assembleProdDebug $SKIP_AAR_CHECKS --stacktrace
+
+      - name: Verify APK signing certificate
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          APK="$(find app/build/outputs/apk/prod/debug -maxdepth 1 -name '*.apk' | sort | head -n 1)"
+          echo "Verifying $APK"
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256 digest):"
 
       - name: Upload phone APKs
         uses: actions/upload-artifact@v4

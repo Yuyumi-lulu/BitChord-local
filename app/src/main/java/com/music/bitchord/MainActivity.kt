@@ -2,11 +2,13 @@ package com.music.bitchord
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -366,11 +368,30 @@ private fun BitChordLocalApp(
     val libraryFolderState = remember { LocalFolderState() }
     val homePullState = rememberPullToRefreshState()
 
+    var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+    val notifyPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { /* Playback proceeds regardless; notifications enable media card / Dynamic Island surfaces. */ }
+
+    val requestNotificationPermissionIfNeeded: () -> Unit = {
+        if (!askedNotificationPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotificationPermission = true
+            notifyPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasPermission = granted || LocalMediaRepository.hasStoragePermission(context)
         if (hasPermission) viewModel.reloadLocalSongs()
+        requestNotificationPermissionIfNeeded()
     }
 
     val requestAudioPermission: () -> Unit = {
@@ -401,6 +422,7 @@ private fun BitChordLocalApp(
     LaunchedEffect(hasPermission) {
         if (hasPermission) {
             viewModel.reloadLocalSongs()
+            requestNotificationPermissionIfNeeded()
         } else {
             requestAudioPermission()
         }
@@ -1260,6 +1282,7 @@ private fun BitChordLocalApp(
                                 controller?.repeatMode = next
                             },
                             onToggleAutoplay = {},
+                            showAutoplayButton = false,
                             onJumpTo = { idx -> controller?.seekToDefaultPosition(idx) },
                             onRemoveFromQueue = { idx -> controller?.removeMediaItem(idx) },
                             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },

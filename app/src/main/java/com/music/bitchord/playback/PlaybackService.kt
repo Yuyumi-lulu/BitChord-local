@@ -37,6 +37,7 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -199,6 +200,12 @@ class PlaybackService : MediaLibraryService() {
     private var spare: ExoPlayer? = null
     private var crossfade: CrossfadeController? = null
     private var mediaLibrarySession: MediaLibrarySession? = null
+    private var sessionFacade: StableSessionPlayer? = null
+    private var publishedButtons: List<CommandButton>? = null
+    private var publishedButtonsSession: MediaSession? = null
+    private var publishedButtonsController: MediaSession.ControllerInfo? = null
+    private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
+    private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
     private var statsTickJob: Job? = null
     private var activeTrackIsDolbyAtmos = false
 
@@ -384,9 +391,16 @@ class PlaybackService : MediaLibraryService() {
         controller.start()
 
         val sessionCallback = LocalSessionCallback()
-        mediaLibrarySession = MediaLibrarySession.Builder(this, exoPlayer, sessionCallback)
+        val facade = StableSessionPlayer(exoPlayer)
+        sessionFacade = facade
+        StableSessionPlayer.running = facade
+        mediaLibrarySession = MediaLibrarySession.Builder(this, facade, sessionCallback)
+            .setId(SESSION_ID)
             .setSessionActivity(sessionActivity())
+            .setSessionExtras(transportSlotReservations())
+            .setBitmapLoader(LocalArtworkBitmapLoader(this, scope))
             .build()
+        refreshCustomLayouts()
 
         // Restore last played local queue
         scope.launch {
@@ -430,6 +444,18 @@ class PlaybackService : MediaLibraryService() {
 
     private fun observeSettings() {
         scope.launch {
+            QueueShuffle.enabled.collect {
+                refreshCustomLayouts()
+                publishWidgetState()
+            }
+        }
+        scope.launch {
+            OfflinePlaylists.liked.collect {
+                refreshCustomLayouts()
+                publishWidgetState()
+            }
+        }
+        scope.launch {
             AppSettings.skipSilence.collect { enabled -> eachPlayer { it.skipSilenceEnabled = enabled } }
         }
         scope.launch {
@@ -470,6 +496,51 @@ class PlaybackService : MediaLibraryService() {
                 BitPerfectOutput.refreshReady(this@PlaybackService)
             }
         }
+    }
+
+    private fun transportSlotReservations() = Bundle().apply {
+        putBoolean(MediaConstants.EXTRAS_KEY_SLOT_RESERVATION_SEEK_TO_PREV, true)
+        putBoolean(MediaConstants.EXTRAS_KEY_SLOT_RESERVATION_SEEK_TO_NEXT, true)
+    }
+
+    private fun notificationButtons(): List<CommandButton> {
+        val currentSong = player?.currentMediaItem?.toSong()
+        val canLike = currentSong?.localUri != null
+        val liked = currentSong != null && OfflinePlaylists.isLiked(currentSong)
+        val favorite = if (!canLike) null else CommandButton.Builder(
+            if (liked) CommandButton.ICON_STAR_FILLED else CommandButton.ICON_STAR_UNFILLED,
+        )
+            .setCustomIconResId(if (liked) R.drawable.ic_notification_star_filled else R.drawable.ic_notification_star)
+            .setSessionCommand(favoriteCommand)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setDisplayName(getString(if (liked) R.string.remove_from_liked else R.string.like))
+            .build()
+        val shuffleEnabled = QueueShuffle.enabled.value
+        val shuffle = CommandButton.Builder(
+            if (shuffleEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF,
+        )
+            .setCustomIconResId(
+                if (shuffleEnabled) R.drawable.ic_notification_shuffle else R.drawable.ic_notification_shuffle_off,
+            )
+            .setSessionCommand(shuffleCommand)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setDisplayName(getString(if (shuffleEnabled) R.string.shuffle_off else R.string.shuffle_on))
+            .build()
+        return listOfNotNull(favorite, shuffle)
+    }
+
+    private fun refreshCustomLayouts() {
+        val session = mediaLibrarySession ?: return
+        val buttons = notificationButtons()
+        val controller = session.getMediaNotificationControllerInfo()
+        if (buttons == publishedButtons && session === publishedButtonsSession && controller === publishedButtonsController) {
+            return
+        }
+        publishedButtons = buttons
+        publishedButtonsSession = session
+        publishedButtonsController = controller
+        session.setMediaButtonPreferences(buttons)
+        controller?.let { session.setMediaButtonPreferences(it, buttons) }
     }
 
     private fun applyEqualizer() {
@@ -526,7 +597,15 @@ class PlaybackService : MediaLibraryService() {
         spareFilter = heldFilter
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
-        mediaLibrarySession?.player = incoming
+        val facade = sessionFacade
+        if (facade != null) {
+            facade.switchTo(incoming)
+        } else {
+            val replacement = StableSessionPlayer(incoming)
+            sessionFacade = replacement
+            StableSessionPlayer.running = replacement
+            mediaLibrarySession?.player = replacement
+        }
         onTrackBecameCurrent(incoming.currentMediaItem, previousEnded = true)
     }
 
@@ -538,6 +617,7 @@ class PlaybackService : MediaLibraryService() {
         syncKaraoke()
         NerdStats.onTrackTransition(mediaItem?.mediaId)
         AudioOutputStatus.onTrackTransition()
+        refreshCustomLayouts()
         publishWidgetState()
         WearBridge.republish(this, exoPlayer)
 
@@ -771,7 +851,7 @@ class PlaybackService : MediaLibraryService() {
                 title = song.title,
                 artist = song.artist,
                 artworkUrl = song.thumbnailUrl,
-                isPlaying = playing ?: p.playWhenReady,
+                isPlaying = playing ?: p.isPlaying,
                 hasPrevious = p.hasPreviousMediaItem() || p.currentPosition > BACK_RESTARTS_AFTER_MS,
                 hasNext = p.hasNextMediaItem(),
                 isLiked = OfflinePlaylists.isLiked(song),
@@ -818,6 +898,11 @@ class PlaybackService : MediaLibraryService() {
         crossfade?.release()
         mediaLibrarySession?.release()
         mediaLibrarySession = null
+        if (StableSessionPlayer.running === sessionFacade) StableSessionPlayer.running = null
+        sessionFacade = null
+        publishedButtons = null
+        publishedButtonsSession = null
+        publishedButtonsController = null
         player?.release()
         player = null
         spare?.release()
@@ -845,6 +930,29 @@ class PlaybackService : MediaLibraryService() {
                 .build()
         }
 
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> {
+            val resolved = mediaItems.map { item ->
+                if (item.localConfiguration != null) {
+                    item
+                } else {
+                    val uri = resolveExternalMediaItemUri(
+                        localUri = item.mediaMetadata.extras?.getString(EXTRA_LOCAL_URI),
+                        mediaId = item.mediaId,
+                    )
+                    if (uri != null) {
+                        item.toSong().copy(localUri = uri).toMediaItem()
+                    } else {
+                        item
+                    }
+                }
+            }.toMutableList()
+            return Futures.immediateFuture(resolved)
+        }
+
         override fun onCustomCommand(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -855,10 +963,12 @@ class PlaybackService : MediaLibraryService() {
                 when (customCommand.customAction) {
                     ACTION_TOGGLE_FAVORITE -> {
                         player?.currentMediaItem?.toSong()?.let { OfflinePlaylists.toggleLike(it) }
+                        refreshCustomLayouts()
                         publishWidgetState()
                     }
                     ACTION_TOGGLE_SHUFFLE -> {
                         player?.let { QueueShuffle.toggle(it) }
+                        refreshCustomLayouts()
                         publishWidgetState()
                     }
                     ACTION_CLEAR_BOUNDED_CONTEXT -> {
@@ -1013,6 +1123,7 @@ class PlaybackService : MediaLibraryService() {
         const val MEDIA_PLAYLISTS_ID = "playlists"
         const val MEDIA_LIKED_ID = "liked"
 
+        private const val SESSION_ID = "playback"
         private const val CHANNEL_ID = "playback_channel"
         private const val BACK_RESTARTS_AFTER_MS = 3_000L
         private const val FAR_BUFFER_MS = 120_000

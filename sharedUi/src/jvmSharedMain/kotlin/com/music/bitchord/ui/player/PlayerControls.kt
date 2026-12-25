@@ -992,6 +992,7 @@ internal fun QueuePlaybackControls(
     onCycleRepeat: () -> Unit,
     onToggleAutoplay: () -> Unit,
     autoMixControl: (@Composable (Modifier) -> Unit)?,
+    showAutoplayButton: Boolean = true,
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -1025,16 +1026,18 @@ internal fun QueuePlaybackControls(
                 onClick = onCycleRepeat,
                 modifier = Modifier.weight(1f),
             )
-            QueuePlaybackPill(
-                icon = BitChordIcons.Infinity,
-                label = stringResource(Res.string.autoplay),
-                state = stringResource(if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off),
-                active = autoplayEnabled,
-                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                onClick = onToggleAutoplay,
-                modifier = Modifier.weight(1f),
-                tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-            )
+            if (showAutoplayButton) {
+                QueuePlaybackPill(
+                    icon = BitChordIcons.Infinity,
+                    label = stringResource(Res.string.autoplay),
+                    state = stringResource(if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off),
+                    active = autoplayEnabled,
+                    haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                    onClick = onToggleAutoplay,
+                    modifier = Modifier.weight(1f),
+                    tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                )
+            }
             autoMixControl?.invoke(Modifier.weight(1f))
         }
     }
