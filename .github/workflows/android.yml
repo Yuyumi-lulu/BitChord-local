@@ -61,8 +61,9 @@ jobs:
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           APK="$(find app/build/outputs/apk/prod/debug -maxdepth 1 -name '*.apk' | sort | head -n 1)"
+          echo "Using $APKSIGNER"
           echo "Verifying $APK"
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256 digest):"
+          "$APKSIGNER" verify --print-certs "$APK"
 
       - name: Upload phone APKs
         uses: actions/upload-artifact@v4
